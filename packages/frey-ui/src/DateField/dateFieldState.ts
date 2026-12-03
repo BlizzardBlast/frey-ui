@@ -5,13 +5,13 @@ import {
   parseDateValue,
   serializeDateValue,
 } from '../date/dateEngine';
-import {
-  formatLocalizedNumber,
-  normalizeLocalizedDigits,
-} from '../date/dateLocale';
 import type {
   CalendarEraOption,
   DateSegmentLayoutPart,
+} from '../date/dateLocale';
+import {
+  formatLocalizedNumber,
+  normalizeLocalizedDigits,
 } from '../date/dateLocale';
 import type {
   CalendarDate,

@@ -2,9 +2,6 @@ import React from 'react';
 import Button from '../Button';
 import Calendar from '../Calendar';
 import { DateFieldControl, type DateFieldProps } from '../DateField';
-import Field from '../Field';
-import { CalendarIcon } from '../Icons/CalendarIcon';
-import Popover from '../Popover';
 import {
   parseDateValue,
   serializeDateValue,
@@ -14,7 +11,10 @@ import {
 import { formatDateValue } from '../date/dateLocale';
 import type { DateSegment, DateValue, FirstDayOfWeek } from '../date/types';
 import { useDateLocale } from '../date/useDateLocale';
+import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { CalendarIcon } from '../Icons/CalendarIcon';
+import Popover from '../Popover';
 import styles from './datepicker.module.css';
 
 export type DatePickerProps = DateFieldProps & {

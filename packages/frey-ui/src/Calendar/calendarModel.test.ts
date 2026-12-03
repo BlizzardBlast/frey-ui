@@ -7,6 +7,8 @@ import {
 } from '../date/dateEngine';
 import type { DateCalendar } from '../date/types';
 import {
+  type CalendarCellModel,
+  type CalendarGridModel,
   calendarStateReducer,
   canSelectCalendarCell,
   createCalendarGridModel,
@@ -14,8 +16,6 @@ import {
   getHorizontalDayDelta,
   moveCalendarFocus,
   resolveInitialCalendarFocus,
-  type CalendarCellModel,
-  type CalendarGridModel,
 } from './calendarModel';
 
 const CALENDARS: readonly DateCalendar[] = [

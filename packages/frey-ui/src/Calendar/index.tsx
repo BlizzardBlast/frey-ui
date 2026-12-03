@@ -10,22 +10,22 @@ import {
 import { getLocaleDirection } from '../date/dateLocale';
 import type { DateCalendar, DateValue, FirstDayOfWeek } from '../date/types';
 import { useDateLocale } from '../date/useDateLocale';
-import { ChevronDownIcon } from '../Icons/ChevronDownIcon';
 import { useControllableValue } from '../hooks/useControllableState';
+import { ChevronDownIcon } from '../Icons/ChevronDownIcon';
+import styles from './calendar.module.css';
 import { resolveCalendarKeyboardCommand } from './calendarInteractions';
 import {
+  type CalendarCellModel,
+  type CalendarFocusMovement,
+  type CalendarState,
+  type CalendarStateAction,
   calendarStateReducer,
   canSelectCalendarCell,
   createCalendarGridModel,
   createCalendarState,
   moveCalendarFocus,
   resolveInitialCalendarFocus,
-  type CalendarCellModel,
-  type CalendarFocusMovement,
-  type CalendarState,
-  type CalendarStateAction,
 } from './calendarModel';
-import styles from './calendar.module.css';
 
 const CALENDAR_ROW_STARTS = [0, 7, 14, 21, 28, 35] as const;
 

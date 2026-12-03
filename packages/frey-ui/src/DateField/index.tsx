@@ -1,7 +1,5 @@
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useReducer, useRef } from 'react';
-import Field from '../Field';
-import { CloseIcon } from '../Icons/CloseIcon';
 import {
   getCalendarDate,
   isDateWithinConstraints,
@@ -22,25 +20,27 @@ import type {
   IsoDate,
 } from '../date/types';
 import { useDateLocale } from '../date/useDateLocale';
+import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { CloseIcon } from '../Icons/CloseIcon';
 import { DateFieldSegments } from './DateFieldSegments';
 import {
   createDateDraftEdit,
+  type DateFieldKeyCommand,
   normalizeDateFieldValue,
   parseDateFieldPaste,
   resolveDateDraftValue,
   resolveDateFieldKeyCommand,
   stepDateDraft,
-  type DateFieldKeyCommand,
 } from './dateFieldInteractions';
 import {
   areValuesEqual,
   createDraft,
+  type DateDraft,
   draftReducer,
   getDraftValue,
   getSourceKey,
   TEMPLATE_VALUE,
-  type DateDraft,
 } from './dateFieldState';
 import styles from './datefield.module.css';
 

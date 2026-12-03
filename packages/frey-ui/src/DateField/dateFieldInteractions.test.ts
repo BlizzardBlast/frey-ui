@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parseDateValue } from '../date/dateEngine';
 import {
+  type CalendarEraOption,
+  type DateSegmentLayoutPart,
   formatLocalizedNumber,
   getCalendarEraOptions,
   getDateSegmentLayout,
-  type CalendarEraOption,
-  type DateSegmentLayoutPart,
 } from '../date/dateLocale';
 import type { DateSegment } from '../date/types';
 import {
