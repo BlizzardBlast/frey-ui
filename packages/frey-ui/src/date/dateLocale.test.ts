@@ -4,8 +4,8 @@ import {
   formatDateValue,
   formatLocalizedNumber,
   getCalendarEraOptions,
-  getFallbackFirstDayOfWeekForRegion,
   getDateSegmentLayout,
+  getFallbackFirstDayOfWeekForRegion,
   getLocaleDirection,
   getLocaleFirstDayOfWeek,
   getWeekdayLabels,
@@ -115,9 +115,12 @@ describe('date locale presentation', () => {
     ['ID', 'sun'],
     ['AE', 'mon'],
     ['DE', 'mon'],
-  ] as const)('falls back to checked-in week data for %s', (region, expected) => {
-    expect(getFallbackFirstDayOfWeekForRegion(region)).toBe(expected);
-  });
+  ] as const)(
+    'falls back to checked-in week data for %s',
+    (region, expected) => {
+      expect(getFallbackFirstDayOfWeekForRegion(region)).toBe(expected);
+    }
+  );
 
   it('normalizes valid locales and rejects invalid locales', () => {
     expect(resolveDateLocale('EN-us')).toBe('en-US');
@@ -185,7 +188,7 @@ describe('date locale presentation', () => {
 
   it('falls back to era ids and ignores unknown Intl date parts', () => {
     const dateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
-    dateTimeFormat.mockImplementation(function DateTimeFormatMock() {
+    dateTimeFormat.mockImplementation(function mockDateTimeFormat() {
       return {
         formatToParts: () => [{ type: 'weekday', value: 'ignored' }],
       } as unknown as Intl.DateTimeFormat;

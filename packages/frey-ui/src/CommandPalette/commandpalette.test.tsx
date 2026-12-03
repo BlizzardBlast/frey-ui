@@ -69,6 +69,31 @@ function CommandPaletteFixture(
   };
 }
 
+function ControlledPalette({
+  onOpenChange,
+}: Readonly<{ onOpenChange: (open: boolean) => void }>) {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <CommandPalette
+      open={open}
+      onOpenChange={(nextOpen: boolean) => {
+        setOpen(nextOpen);
+        onOpenChange(nextOpen);
+      }}
+    >
+      <CommandPalette.Trigger>Toggle palette</CommandPalette.Trigger>
+      <CommandPalette.Content>
+        <CommandPalette.Input label='Find action' />
+        <CommandPalette.List>
+          <CommandPalette.Item value='save'>Save</CommandPalette.Item>
+          <CommandPalette.Empty>No actions found.</CommandPalette.Empty>
+        </CommandPalette.List>
+      </CommandPalette.Content>
+    </CommandPalette>
+  );
+}
+
 describe('CommandPalette', () => {
   it('throws when a compound child is rendered outside CommandPalette root', () => {
     expect(() => {
@@ -183,30 +208,7 @@ describe('CommandPalette', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
 
-    function ControlledPalette() {
-      const [open, setOpen] = useState(true);
-
-      return (
-        <CommandPalette
-          open={open}
-          onOpenChange={(nextOpen: boolean) => {
-            setOpen(nextOpen);
-            onOpenChange(nextOpen);
-          }}
-        >
-          <CommandPalette.Trigger>Toggle palette</CommandPalette.Trigger>
-          <CommandPalette.Content>
-            <CommandPalette.Input label='Find action' />
-            <CommandPalette.List>
-              <CommandPalette.Item value='save'>Save</CommandPalette.Item>
-              <CommandPalette.Empty>No actions found.</CommandPalette.Empty>
-            </CommandPalette.List>
-          </CommandPalette.Content>
-        </CommandPalette>
-      );
-    }
-
-    render(<ControlledPalette />);
+    render(<ControlledPalette onOpenChange={onOpenChange} />);
 
     const dialog = screen.getByRole('dialog');
     fireEvent.click(dialog);

@@ -63,6 +63,7 @@ function configureScroller(
   vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
     createMockRect({ width: rectWidth, height: rectHeight })
   );
+  document.body.append(element);
 }
 
 describe('pointer event classification', () => {

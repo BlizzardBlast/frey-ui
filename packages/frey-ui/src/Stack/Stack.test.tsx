@@ -21,11 +21,10 @@ describe('Stack', () => {
       </Stack>
     );
 
-    expect(screen.getByTestId('stack')).toHaveStyle({
-      flexDirection: 'row',
-      rowGap: 'var(--frey-space-4, 1rem)',
-      columnGap: 'var(--frey-space-4, 1rem)',
-    });
+    const stack = screen.getByTestId('stack');
+    expect(stack).toHaveStyle({ flexDirection: 'row' });
+    expect(stack.style.rowGap).toBe('var(--frey-space-4, 1rem)');
+    expect(stack.style.columnGap).toBe('var(--frey-space-4, 1rem)');
   });
 
   it('forwards refs to the rendered element', () => {
