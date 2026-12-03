@@ -7,11 +7,23 @@ loglevel: debug
 ignoreScripts: true
 minimumReleaseAge: 1440
 minimumReleaseAgeStrict: true
+minimumReleaseAgeExclude:
+  - "@biomejs/biome@2.6.10"
+  - "@biomejs/cli-android-arm64@2.6.10"
+  - "@biomejs/cli-android-x64@2.6.10"
+  - "@biomejs/cli-darwin-arm64@2.6.10"
+  - "@biomejs/cli-darwin-x64@2.6.10"
+  - "@biomejs/cli-linux-arm64@2.6.10"
+  - "@biomejs/cli-linux-arm64-musl@2.6.10"
+  - "@biomejs/cli-linux-x64@2.6.10"
+  - "@biomejs/cli-linux-x64-musl@2.6.10"
+  - "@biomejs/cli-win32-arm64@2.6.10"
+  - "@biomejs/cli-win32-x64@2.6.10"
 pmOnFail: download
 saveExact: true
 savePrefix: ""
 catalog:
-  "@biomejs/biome": 2.6.9
+  "@biomejs/biome": 2.6.10
   "@changesets/cli": 2.31.1
   "@chromatic-com/storybook": ^5.6.1
   "@commitlint/cli": 21.3.0
