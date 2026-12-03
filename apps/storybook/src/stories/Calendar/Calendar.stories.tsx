@@ -120,7 +120,8 @@ const meta: Meta<CalendarProps> = {
         'islamic-civil',
         'hebrew',
       ],
-      description: 'Display calendar. Selection remains an ISO Gregorian value.',
+      description:
+        'Display calendar. Selection remains an ISO Gregorian value.',
       table: {
         type: {
           summary:
@@ -254,7 +255,11 @@ export const calendar_systems: Story = {
         width: 'min(1100px, 95vw)',
       }}
     >
-      <Calendar label='Gregorian calendar' value='2024-03-20' calendar='gregory' />
+      <Calendar
+        label='Gregorian calendar'
+        value='2024-03-20'
+        calendar='gregory'
+      />
       <Calendar
         label='Buddhist calendar'
         value='2024-03-20'
@@ -361,7 +366,11 @@ export const themes: Story = {
       }}
     >
       <ThemeProvider theme='light'>
-        <Calendar label='Light calendar' value='2024-03-14' today='2024-03-15' />
+        <Calendar
+          label='Light calendar'
+          value='2024-03-14'
+          today='2024-03-15'
+        />
       </ThemeProvider>
       <ThemeProvider theme='dark'>
         <Calendar label='Dark calendar' value='2024-03-14' today='2024-03-15' />
@@ -429,8 +438,16 @@ export const focus_geometry: Story = {
 export const iso_boundaries: Story = {
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
-      <Calendar label='Minimum ISO calendar' value='0001-01-01' today='2024-03-15' />
-      <Calendar label='Maximum ISO calendar' value='9999-12-31' today='2024-03-15' />
+      <Calendar
+        label='Minimum ISO calendar'
+        value='0001-01-01'
+        today='2024-03-15'
+      />
+      <Calendar
+        label='Maximum ISO calendar'
+        value='9999-12-31'
+        today='2024-03-15'
+      />
     </div>
   ),
 } satisfies Story;

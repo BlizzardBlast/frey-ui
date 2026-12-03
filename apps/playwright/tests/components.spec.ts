@@ -446,21 +446,23 @@ test.describe('component stories', () => {
       grid.locator('button[data-date-value="2024-03-24"]')
     ).toBeFocused();
     await page.keyboard.press('ArrowRight');
-    const unavailable = grid.locator(
-      'button[data-date-value="2024-03-25"]'
-    );
+    const unavailable = grid.locator('button[data-date-value="2024-03-25"]');
     await expect(unavailable).toBeFocused();
     await expect(unavailable).toHaveAttribute('aria-disabled', 'true');
     await page.keyboard.press('Enter');
     await expect(page.getByText('Browser ISO: 2024-03-21')).toBeVisible();
 
     await page.keyboard.press('PageDown');
-    await expect(page.getByRole('heading', { name: 'April 2024' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'April 2024' })
+    ).toBeVisible();
     await expect(
       grid.locator('button[data-date-value="2024-04-25"]')
     ).toBeFocused();
     await page.keyboard.press('Shift+PageDown');
-    await expect(page.getByRole('heading', { name: 'April 2025' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'April 2025' })
+    ).toBeVisible();
     await expect(
       grid.locator('button[data-date-value="2025-04-25"]')
     ).toBeFocused();
@@ -555,12 +557,11 @@ test.describe('component stories', () => {
     );
     await focusWithTab(page, combined);
 
-    const [combinedBox, combinedGeometry, combinedSurface] =
-      await Promise.all([
-        getElementGeometry(combined),
-        getOutlineGeometry(combined),
-        getVisualSurfaceGeometry(combined),
-      ]);
+    const [combinedBox, combinedGeometry, combinedSurface] = await Promise.all([
+      getElementGeometry(combined),
+      getOutlineGeometry(combined),
+      getVisualSurfaceGeometry(combined),
+    ]);
     const surfaceInset = combinedSurface.box.left - combinedBox.left;
     const stateFocusSeparation =
       combinedGeometry.indicatorInset -
@@ -574,10 +575,7 @@ test.describe('component stories', () => {
     expect(combinedGeometry.paintOutset).toBe(0);
     expect(stateFocusSeparation).toBeGreaterThanOrEqual(2);
     expect(
-      contrastRatio(
-        combinedSurface.borderColor,
-        combinedSurface.background
-      ),
+      contrastRatio(combinedSurface.borderColor, combinedSurface.background),
       'combined today border contrast'
     ).toBeGreaterThanOrEqual(3);
     expect(

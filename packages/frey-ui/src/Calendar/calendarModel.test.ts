@@ -120,12 +120,12 @@ describe('Calendar model', () => {
       isDisabled: true,
     });
     expect(getCell('2024-03-22')).toMatchObject({ isDisabled: false });
-    expect(
-      canSelectCalendarCell(getRequiredCell(model, '2024-03-22'))
-    ).toBe(false);
-    expect(
-      canSelectCalendarCell(getRequiredCell(model, '2024-03-21'))
-    ).toBe(false);
+    expect(canSelectCalendarCell(getRequiredCell(model, '2024-03-22'))).toBe(
+      false
+    );
+    expect(canSelectCalendarCell(getRequiredCell(model, '2024-03-21'))).toBe(
+      false
+    );
     expect(isDateUnavailable).toHaveBeenCalled();
   });
 
@@ -145,9 +145,9 @@ describe('Calendar model', () => {
       expect(cell.isFocusable).toBe(true);
       expect(canSelectCalendarCell(cell)).toBe(false);
     }
-    expect(
-      canSelectCalendarCell(getRequiredCell(model, '2024-03-20'))
-    ).toBe(true);
+    expect(canSelectCalendarCell(getRequiredCell(model, '2024-03-20'))).toBe(
+      true
+    );
   });
 
   it('keeps disabled calendars out of the roving focus sequence', () => {
@@ -334,9 +334,9 @@ describe('Calendar model', () => {
     expect(
       moveCalendarFocus('2024-03-20', { unit: 'week-start' }, options)
     ).toBe('2024-03-18');
-    expect(
-      moveCalendarFocus('2024-03-20', { unit: 'week-end' }, options)
-    ).toBe('2024-03-24');
+    expect(moveCalendarFocus('2024-03-20', { unit: 'week-end' }, options)).toBe(
+      '2024-03-24'
+    );
     expect(
       moveCalendarFocus('2024-01-31', { unit: 'month', amount: 1 }, options)
     ).toBe('2024-02-29');
@@ -375,32 +375,16 @@ describe('Calendar model', () => {
     (calendar) => {
       const options = { calendar, firstDayOfWeek: 'sun' as const };
       expect(
-        moveCalendarFocus(
-          '0001-01-01',
-          { unit: 'month', amount: -1 },
-          options
-        )
+        moveCalendarFocus('0001-01-01', { unit: 'month', amount: -1 }, options)
       ).toBe('0001-01-01');
       expect(
-        moveCalendarFocus(
-          '0001-01-01',
-          { unit: 'year', amount: -1 },
-          options
-        )
+        moveCalendarFocus('0001-01-01', { unit: 'year', amount: -1 }, options)
       ).toBe('0001-01-01');
       expect(
-        moveCalendarFocus(
-          '9999-12-31',
-          { unit: 'month', amount: 1 },
-          options
-        )
+        moveCalendarFocus('9999-12-31', { unit: 'month', amount: 1 }, options)
       ).toBe('9999-12-31');
       expect(
-        moveCalendarFocus(
-          '9999-12-31',
-          { unit: 'year', amount: 1 },
-          options
-        )
+        moveCalendarFocus('9999-12-31', { unit: 'year', amount: 1 }, options)
       ).toBe('9999-12-31');
     }
   );

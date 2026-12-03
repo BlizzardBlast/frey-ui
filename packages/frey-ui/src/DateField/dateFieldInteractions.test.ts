@@ -123,34 +123,37 @@ describe('DateField interactions', () => {
     ['day', 1, '2024-02-01'],
     ['month', 1, '2024-02-29'],
     ['year', 1, '2025-01-31'],
-  ] as const)('steps the %s with calendar-aware clamping', (segment, amount, value) => {
-    const draft = createDraft(
-      '2024-01-31',
-      'gregory',
-      'en-US',
-      GREGORIAN_LAYOUT,
-      []
-    );
-    const stepped = stepDateDraft({
-      draft,
-      segment,
-      amount,
-      calendar: 'gregory',
-      locale: 'en-US',
-      layout: GREGORIAN_LAYOUT,
-      eraOptions: [],
-    });
+  ] as const)(
+    'steps the %s with calendar-aware clamping',
+    (segment, amount, value) => {
+      const draft = createDraft(
+        '2024-01-31',
+        'gregory',
+        'en-US',
+        GREGORIAN_LAYOUT,
+        []
+      );
+      const stepped = stepDateDraft({
+        draft,
+        segment,
+        amount,
+        calendar: 'gregory',
+        locale: 'en-US',
+        layout: GREGORIAN_LAYOUT,
+        eraOptions: [],
+      });
 
-    expect(stepped).not.toBeNull();
-    expect(
-      stepped &&
-        resolveDateDraftValue({
-          draft: stepped,
-          locale: 'en-US',
-          calendar: 'gregory',
-        })
-    ).toBe(value);
-  });
+      expect(stepped).not.toBeNull();
+      expect(
+        stepped &&
+          resolveDateDraftValue({
+            draft: stepped,
+            locale: 'en-US',
+            calendar: 'gregory',
+          })
+      ).toBe(value);
+    }
+  );
 
   it('cycles era segments and stops at incomplete or ISO-boundary drafts', () => {
     const eraOptions: CalendarEraOption[] = [

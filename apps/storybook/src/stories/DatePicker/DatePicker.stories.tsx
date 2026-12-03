@@ -60,12 +60,18 @@ const meta: Meta<DatePickerProps> = {
     minValue: {
       control: 'text',
       description: 'Inclusive minimum ISO date.',
-      table: { type: { summary: 'DateValue' }, defaultValue: { summary: 'None' } },
+      table: {
+        type: { summary: 'DateValue' },
+        defaultValue: { summary: 'None' },
+      },
     },
     maxValue: {
       control: 'text',
       description: 'Inclusive maximum ISO date.',
-      table: { type: { summary: 'DateValue' }, defaultValue: { summary: 'None' } },
+      table: {
+        type: { summary: 'DateValue' },
+        defaultValue: { summary: 'None' },
+      },
     },
     isDateUnavailable: {
       control: false,
@@ -114,17 +120,26 @@ const meta: Meta<DatePickerProps> = {
     showClearButton: {
       control: 'boolean',
       description: 'Whether optional editable values show a clear action.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'true' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'true' },
+      },
     },
     clearButtonLabel: {
       control: 'text',
       description: 'Accessible label for the clear action.',
-      table: { type: { summary: 'string' }, defaultValue: { summary: "'Clear date'" } },
+      table: {
+        type: { summary: 'string' },
+        defaultValue: { summary: "'Clear date'" },
+      },
     },
     hideLabel: {
       control: 'boolean',
       description: 'Visually hides the field label while preserving its name.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' },
+      },
     },
     helperText: {
       control: 'text',
@@ -139,17 +154,26 @@ const meta: Meta<DatePickerProps> = {
     disabled: {
       control: 'boolean',
       description: 'Disables entry, clear, trigger, selection, and form data.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' },
+      },
     },
     readOnly: {
       control: 'boolean',
       description: 'Allows calendar inspection without any value mutation.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' },
+      },
     },
     required: {
       control: 'boolean',
       description: 'Marks empty or incomplete values invalid and hides clear.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' },
+      },
     },
     name: {
       control: 'text',
@@ -159,7 +183,10 @@ const meta: Meta<DatePickerProps> = {
     id: {
       control: 'text',
       description: 'Id for the segmented control and derived field messages.',
-      table: { type: { summary: 'string' }, defaultValue: { summary: 'Generated' } },
+      table: {
+        type: { summary: 'string' },
+        defaultValue: { summary: 'Generated' },
+      },
     },
     className: {
       control: 'text',
@@ -169,7 +196,10 @@ const meta: Meta<DatePickerProps> = {
     style: {
       control: 'object',
       description: 'Inline styles for the Field wrapper.',
-      table: { type: { summary: 'CSSProperties' }, defaultValue: { summary: 'None' } },
+      table: {
+        type: { summary: 'CSSProperties' },
+        defaultValue: { summary: 'None' },
+      },
     },
     controlClassName: {
       control: 'text',
@@ -179,17 +209,26 @@ const meta: Meta<DatePickerProps> = {
     controlStyle: {
       control: 'object',
       description: 'Inline styles for the segmented control div.',
-      table: { type: { summary: 'CSSProperties' }, defaultValue: { summary: 'None' } },
+      table: {
+        type: { summary: 'CSSProperties' },
+        defaultValue: { summary: 'None' },
+      },
     },
     open: {
       control: 'boolean',
       description: 'Controlled popover open state.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'undefined' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'undefined' },
+      },
     },
     defaultOpen: {
       control: 'boolean',
       description: 'Initial popover state for uncontrolled usage.',
-      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+      table: {
+        type: { summary: 'boolean' },
+        defaultValue: { summary: 'false' },
+      },
     },
     onOpenChange: {
       action: 'open changed',
@@ -202,19 +241,27 @@ const meta: Meta<DatePickerProps> = {
     defaultFocusedValue: {
       control: 'text',
       description: 'Initial focused ISO date when no selected value exists.',
-      table: { type: { summary: 'DateValue' }, defaultValue: { summary: 'None' } },
+      table: {
+        type: { summary: 'DateValue' },
+        defaultValue: { summary: 'None' },
+      },
     },
     today: {
       control: 'text',
       description: 'ISO date treated as today; defaults to the local date.',
-      table: { type: { summary: 'DateValue' }, defaultValue: { summary: 'Current local date' } },
+      table: {
+        type: { summary: 'DateValue' },
+        defaultValue: { summary: 'Current local date' },
+      },
     },
     firstDayOfWeek: {
       control: 'select',
       options: ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
       description: 'Overrides the locale-derived first weekday.',
       table: {
-        type: { summary: "'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'" },
+        type: {
+          summary: "'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat'",
+        },
         defaultValue: { summary: 'Locale week data' },
       },
     },
@@ -229,12 +276,18 @@ const meta: Meta<DatePickerProps> = {
     previousMonthLabel: {
       control: 'text',
       description: 'Accessible label for previous-month navigation.',
-      table: { type: { summary: 'string' }, defaultValue: { summary: "'Previous month'" } },
+      table: {
+        type: { summary: 'string' },
+        defaultValue: { summary: "'Previous month'" },
+      },
     },
     nextMonthLabel: {
       control: 'text',
       description: 'Accessible label for next-month navigation.',
-      table: { type: { summary: 'string' }, defaultValue: { summary: "'Next month'" } },
+      table: {
+        type: { summary: 'string' },
+        defaultValue: { summary: "'Next month'" },
+      },
     },
     getCalendarButtonLabel: {
       control: false,
@@ -352,12 +405,42 @@ export const seven_calendars: Story = {
       }}
     >
       <DatePicker label='Gregorian' value='2024-03-20' calendar='gregory' />
-      <DatePicker label='Buddhist' value='2024-03-20' calendar='buddhist' locale='th-TH' />
-      <DatePicker label='Japanese' value='2019-05-01' calendar='japanese' locale='ja-JP' />
-      <DatePicker label='ROC' value='2024-03-20' calendar='roc' locale='zh-TW' />
-      <DatePicker label='Persian' value='2024-03-20' calendar='persian' locale='fa-IR' />
-      <DatePicker label='Islamic Civil' value='2024-03-20' calendar='islamic-civil' locale='ar-EG' />
-      <DatePicker label='Hebrew' value='2024-02-10' calendar='hebrew' locale='he-IL' />
+      <DatePicker
+        label='Buddhist'
+        value='2024-03-20'
+        calendar='buddhist'
+        locale='th-TH'
+      />
+      <DatePicker
+        label='Japanese'
+        value='2019-05-01'
+        calendar='japanese'
+        locale='ja-JP'
+      />
+      <DatePicker
+        label='ROC'
+        value='2024-03-20'
+        calendar='roc'
+        locale='zh-TW'
+      />
+      <DatePicker
+        label='Persian'
+        value='2024-03-20'
+        calendar='persian'
+        locale='fa-IR'
+      />
+      <DatePicker
+        label='Islamic Civil'
+        value='2024-03-20'
+        calendar='islamic-civil'
+        locale='ar-EG'
+      />
+      <DatePicker
+        label='Hebrew'
+        value='2024-02-10'
+        calendar='hebrew'
+        locale='he-IL'
+      />
     </div>
   ),
   parameters: { layout: 'fullscreen' },

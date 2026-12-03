@@ -85,56 +85,54 @@ describe('generate-theme-tokens CLI', () => {
     expect(result.stdout).toContain('--frey-color-info: #0284c7;');
   });
 
-  it.each([
-    '#000000',
-    '#3366ff',
-    '#ffffff',
-  ])('emits contrast-safe segmented control tokens for %s', (primary) => {
-    const result = runGenerator(['--primary', primary]);
-    const tokenPairs = [
-      ...result.stdout.matchAll(
-        /--frey-segmented-control-selected-bg: (#[0-9a-f]{6});\n {2}--frey-segmented-control-selected-text: (#[0-9a-f]{6});/g
-      ),
-    ];
-    const focusTokens = result.stdout.match(
-      /--frey-segmented-control-focus-ring:/g
-    );
+  it.each(['#000000', '#3366ff', '#ffffff'])(
+    'emits contrast-safe segmented control tokens for %s',
+    (primary) => {
+      const result = runGenerator(['--primary', primary]);
+      const tokenPairs = [
+        ...result.stdout.matchAll(
+          /--frey-segmented-control-selected-bg: (#[0-9a-f]{6});\n {2}--frey-segmented-control-selected-text: (#[0-9a-f]{6});/g
+        ),
+      ];
+      const focusTokens = result.stdout.match(
+        /--frey-segmented-control-focus-ring:/g
+      );
 
-    expect(result.status).toBe(0);
-    expect(tokenPairs).toHaveLength(4);
-    expect(focusTokens).toHaveLength(4);
+      expect(result.status).toBe(0);
+      expect(tokenPairs).toHaveLength(4);
+      expect(focusTokens).toHaveLength(4);
 
-    for (const [, background, foreground] of tokenPairs) {
-      expect(
-        contrastRatio(foreground ?? '', background ?? '')
-      ).toBeGreaterThanOrEqual(4.5);
+      for (const [, background, foreground] of tokenPairs) {
+        expect(
+          contrastRatio(foreground ?? '', background ?? '')
+        ).toBeGreaterThanOrEqual(4.5);
+      }
     }
-  });
+  );
 
-  it.each([
-    '#000000',
-    '#3366ff',
-    '#ffffff',
-  ])('emits contrast-safe Calendar selection tokens for %s', (primary) => {
-    const result = runGenerator(['--primary', primary]);
-    const surfaces = ['#ffffff', '#1f2937', '#ffffff', '#000000'];
-    const tokenPairs = [
-      ...result.stdout.matchAll(
-        /--frey-calendar-selected-bg: (#[0-9a-f]{6});\n {2}--frey-calendar-selected-text: (#[0-9a-f]{6});/g
-      ),
-    ];
+  it.each(['#000000', '#3366ff', '#ffffff'])(
+    'emits contrast-safe Calendar selection tokens for %s',
+    (primary) => {
+      const result = runGenerator(['--primary', primary]);
+      const surfaces = ['#ffffff', '#1f2937', '#ffffff', '#000000'];
+      const tokenPairs = [
+        ...result.stdout.matchAll(
+          /--frey-calendar-selected-bg: (#[0-9a-f]{6});\n {2}--frey-calendar-selected-text: (#[0-9a-f]{6});/g
+        ),
+      ];
 
-    expect(result.status).toBe(0);
-    expect(tokenPairs).toHaveLength(4);
-    for (const [index, [, background, foreground]] of tokenPairs.entries()) {
-      expect(
-        contrastRatio(foreground ?? '', background ?? '')
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrastRatio(background ?? '', surfaces[index] ?? '')
-      ).toBeGreaterThanOrEqual(3);
+      expect(result.status).toBe(0);
+      expect(tokenPairs).toHaveLength(4);
+      for (const [index, [, background, foreground]] of tokenPairs.entries()) {
+        expect(
+          contrastRatio(foreground ?? '', background ?? '')
+        ).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrastRatio(background ?? '', surfaces[index] ?? '')
+        ).toBeGreaterThanOrEqual(3);
+      }
     }
-  });
+  );
 
   it('prints to stdout without writing files', () => {
     const tempDirectory = mkdtempSync(path.join(tmpdir(), 'frey-theme-cli-'));

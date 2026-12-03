@@ -56,10 +56,7 @@ function getWeekdayIndex(date: IsoDate): number {
   return modulo(isoDateToEpochDay(date) + 4, 7);
 }
 
-function getCalendarMonthStart(
-  date: IsoDate,
-  calendar: DateCalendar
-): IsoDate {
+function getCalendarMonthStart(date: IsoDate, calendar: DateCalendar): IsoDate {
   const calendarDate = getCalendarDate(date, calendar);
 
   // Japanese eras can begin mid-month. The fixed-month calendars therefore
@@ -104,12 +101,7 @@ function getNextCalendarMonthEpoch(
   calendar: DateCalendar
 ): number {
   if (
-    isSameCalendarUnit(
-      monthStart,
-      parseDateValue(MAX_VALUE),
-      calendar,
-      'month'
-    )
+    isSameCalendarUnit(monthStart, parseDateValue(MAX_VALUE), calendar, 'month')
   ) {
     return MAX_EPOCH_DAY + 1;
   }
@@ -186,10 +178,7 @@ export function createCalendarGridModel({
   const nextMonthEpoch = getNextCalendarMonthEpoch(monthStart, calendar);
   const gridStartEpoch =
     monthStartEpoch -
-    modulo(
-      getWeekdayIndex(monthStart) - WEEKDAY_INDEX[resolvedFirstDay],
-      7
-    );
+    modulo(getWeekdayIndex(monthStart) - WEEKDAY_INDEX[resolvedFirstDay], 7);
 
   const cells = Array.from({ length: 42 }, (_, index): CalendarCellModel => {
     const epochDay = gridStartEpoch + index;
@@ -225,8 +214,7 @@ export function createCalendarGridModel({
       calendarDate,
       dayLabel: formatLocalizedNumber(calendarDate.day, resolvedLocale),
       accessibleLabel: formatDateValue(value, resolvedLocale, calendar),
-      isAdjacentMonth:
-        epochDay < monthStartEpoch || epochDay >= nextMonthEpoch,
+      isAdjacentMonth: epochDay < monthStartEpoch || epochDay >= nextMonthEpoch,
       isFocused: value === focusedValue,
       isSelected: value === selectedValue,
       isToday: value === todayValue,
@@ -425,13 +413,9 @@ export function calendarStateReducer(
     return createCalendarState(action.value, action.calendar);
   }
 
-  const focusedValue = moveCalendarFocus(
-    state.focusedValue,
-    action.movement,
-    {
-      calendar: action.calendar,
-      firstDayOfWeek: action.firstDayOfWeek,
-    }
-  );
+  const focusedValue = moveCalendarFocus(state.focusedValue, action.movement, {
+    calendar: action.calendar,
+    firstDayOfWeek: action.firstDayOfWeek,
+  });
   return createCalendarState(focusedValue, action.calendar);
 }

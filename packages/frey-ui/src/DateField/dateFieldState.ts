@@ -88,8 +88,8 @@ export function createDraft(
     calendar
   );
   const templateEraLabel =
-    eraOptions.find((option) => option.id === templateCalendarDate.era)?.label ??
-    '';
+    eraOptions.find((option) => option.id === templateCalendarDate.era)
+      ?.label ?? '';
 
   if (value === null) {
     const values = createEmptyValues();

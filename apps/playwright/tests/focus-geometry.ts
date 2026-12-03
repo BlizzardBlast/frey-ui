@@ -50,9 +50,7 @@ export async function getVisualSurfaceGeometry(
     const elementBox = element.getBoundingClientRect();
     const elementStyles = getComputedStyle(element);
     const beforeStyles = getComputedStyle(element, '::before');
-    const hasBeforeSurface = !['none', 'normal'].includes(
-      beforeStyles.content
-    );
+    const hasBeforeSurface = !['none', 'normal'].includes(beforeStyles.content);
 
     if (!hasBeforeSurface) {
       return {
@@ -128,7 +126,9 @@ export async function getRenderedPixel(
       );
       const [red, green, blue, alpha] = context.getImageData(x, y, 1, 1).data;
       if (alpha !== 255) {
-        throw new Error(`Expected an opaque rendered pixel, received ${alpha}.`);
+        throw new Error(
+          `Expected an opaque rendered pixel, received ${alpha}.`
+        );
       }
 
       return `rgb(${red}, ${green}, ${blue})`;
@@ -141,10 +141,7 @@ export async function getRenderedPixel(
   );
 }
 
-export function getBoxGap(
-  first: BoxGeometry,
-  second: BoxGeometry
-): number {
+export function getBoxGap(first: BoxGeometry, second: BoxGeometry): number {
   const horizontalGap = Math.max(
     first.left - second.right,
     second.left - first.right,

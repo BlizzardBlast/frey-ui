@@ -69,11 +69,12 @@ describe('getFileValidationError', () => {
       new File(['x'], 'file.txt', { type: 'text/plain' }),
       'file-invalid-type',
     ],
-  ] satisfies Array<
-    [FileValidationRule, File, string]
-  >)('returns a structured error for built-in rules', (rule, file, code) => {
-    expect(getFileValidationError(file, rule, [])?.code).toBe(code);
-  });
+  ] satisfies Array<[FileValidationRule, File, string]>)(
+    'returns a structured error for built-in rules',
+    (rule, file, code) => {
+      expect(getFileValidationError(file, rule, [])?.code).toBe(code);
+    }
+  );
 
   it('runs custom validation after built-in validation', () => {
     const file = new File(['x'], 'file.txt', { type: 'text/plain' });

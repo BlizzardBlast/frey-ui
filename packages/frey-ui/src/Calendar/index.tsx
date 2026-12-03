@@ -1,13 +1,14 @@
 import clsx from 'clsx';
 import React from 'react';
 import Button from '../Button';
-import { parseDateValue, serializeDateValue, validateDateCalendar, validateDateConstraints } from '../date/dateEngine';
+import {
+  parseDateValue,
+  serializeDateValue,
+  validateDateCalendar,
+  validateDateConstraints,
+} from '../date/dateEngine';
 import { getLocaleDirection } from '../date/dateLocale';
-import type {
-  DateCalendar,
-  DateValue,
-  FirstDayOfWeek,
-} from '../date/types';
+import type { DateCalendar, DateValue, FirstDayOfWeek } from '../date/types';
 import { useDateLocale } from '../date/useDateLocale';
 import { ChevronDownIcon } from '../Icons/ChevronDownIcon';
 import { useControllableValue } from '../hooks/useControllableState';
@@ -224,9 +225,12 @@ const Calendar: CalendarComponent = React.forwardRef<
   validateDateConstraints(minValue, maxValue);
 
   const resolvedToday = today ?? getLocalTodayValue();
-  const [selectedValue, setSelectedValue] = useControllableValue<
-    DateValue | null
-  >(value, defaultValue ?? null, onValueChange);
+  const [selectedValue, setSelectedValue] =
+    useControllableValue<DateValue | null>(
+      value,
+      defaultValue ?? null,
+      onValueChange
+    );
   const initialFocusedValue = resolveInitialCalendarFocus({
     value: selectedValue,
     defaultFocusedValue,
@@ -339,12 +343,7 @@ const Calendar: CalendarComponent = React.forwardRef<
         baseState
       );
     },
-    [
-      transition,
-      calendarState,
-      resolvedCalendar,
-      model.firstDayOfWeek,
-    ]
+    [transition, calendarState, resolvedCalendar, model.firstDayOfWeek]
   );
 
   const activateCell = React.useCallback(
@@ -445,7 +444,11 @@ const Calendar: CalendarComponent = React.forwardRef<
         <thead>
           <tr>
             {model.weekdayLabels.map((weekday) => (
-              <th key={weekday.long} scope='col' className={styles.calendar_weekday}>
+              <th
+                key={weekday.long}
+                scope='col'
+                className={styles.calendar_weekday}
+              >
                 <abbr title={weekday.long}>{weekday.short}</abbr>
               </th>
             ))}
