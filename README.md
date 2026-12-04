@@ -54,6 +54,10 @@ Library status and priorities evolve quickly.
 
 ## Release Workflow
 
+`pnpm version-packages` requires a pending changeset and exits with code 1 when there are none.
+Use `pnpm format` for generated release files if needed. Changesets 3.1.0's Biome integration
+invokes the package name as the executable, which pnpm cannot resolve.
+
 ```bash
 pnpm changeset
 pnpm version-packages
