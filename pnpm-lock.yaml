@@ -106,8 +106,8 @@ catalogs:
       specifier: 8.5.34
       version: 8.5.34
     postcss-modules:
-      specifier: 9.0.1
-      version: 9.0.1
+      specifier: 9.1.4
+      version: 9.1.4
     react:
       specifier: 19.2.8
       version: 19.2.8
@@ -340,7 +340,7 @@ importers:
         version: 8.5.34
       postcss-modules:
         specifier: 'catalog:'
-        version: 9.0.1(postcss@8.5.34)
+        version: 9.1.4(postcss@8.5.34)
       react:
         specifier: 'catalog:'
         version: 19.2.8
@@ -2913,8 +2913,8 @@ packages:
     peerDependencies:
       postcss: ^8.1.0
 
-  postcss-modules@9.0.1:
-    resolution: {integrity: sha512-BrSXxWSls23TzqMuplpeMRL5VHnDOLh2H9EiHNTMIdLBFumJcurDIi47TBuvkn9GsoTLAoPjv2wLzAt1wdQ2aQ==}
+  postcss-modules@9.1.4:
+    resolution: {integrity: sha512-4zGagIiZalRxlwObUbUIaOH/8Uwx9/q59BPonpI1of0vyBGXS70ODpg6xuoG+rB+AoLZPWE8EE5zuBnFu0KgYw==}
     engines: {node: '>=20.6'}
     peerDependencies:
       postcss: ^8.0.0
@@ -5727,7 +5727,7 @@ snapshots:
       icss-utils: 5.1.0(postcss@8.5.34)
       postcss: 8.5.34
 
-  postcss-modules@9.0.1(postcss@8.5.34):
+  postcss-modules@9.1.4(postcss@8.5.34):
     dependencies:
       generic-names: 4.0.0
       icss-utils: 5.1.0(postcss@8.5.34)
