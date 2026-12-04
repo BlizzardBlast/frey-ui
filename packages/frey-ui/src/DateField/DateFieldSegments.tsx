@@ -1,9 +1,9 @@
 import type React from 'react';
-import { normalizeLocalizedDigits } from '../date/dateLocale';
 import type {
   CalendarEraOption,
   DateSegmentLayoutPart,
 } from '../date/dateLocale';
+import { normalizeLocalizedDigits } from '../date/dateLocale';
 import type {
   CalendarDate,
   DateSegment,

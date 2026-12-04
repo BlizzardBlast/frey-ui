@@ -12,13 +12,14 @@ describe('Grid', () => {
       </Grid>
     );
 
-    expect(screen.getByTestId('grid')).toHaveStyle({
+    const grid = screen.getByTestId('grid');
+    expect(grid).toHaveStyle({
       display: 'grid',
       gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
       gridTemplateRows: 'repeat(2, minmax(0, 1fr))',
-      rowGap: 'var(--frey-space-3, 0.75rem)',
-      columnGap: 'var(--frey-space-3, 0.75rem)',
     });
+    expect(grid.style.rowGap).toBe('var(--frey-space-3, 0.75rem)');
+    expect(grid.style.columnGap).toBe('var(--frey-space-3, 0.75rem)');
   });
 
   it('accepts custom track template strings', () => {

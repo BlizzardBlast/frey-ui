@@ -6,16 +6,16 @@ import {
   addIsoMonths,
   addIsoYears,
   compareIsoDates,
+  epochDayToIsoDate,
   fromCalendarDate,
   getCalendarDate,
   getDaysInIsoMonth,
   isDateWithinConstraints,
-  epochDayToIsoDate,
   isoDateToEpochDay,
   parseDateValue,
   serializeDateValue,
-  validateDateConstraints,
   validateDateCalendar,
+  validateDateConstraints,
 } from './dateEngine';
 import { JAPANESE_ERAS } from './japaneseEraData';
 import type { DateCalendar, IsoDate } from './types';
@@ -144,13 +144,16 @@ describe('ISO date values', () => {
     ['japanese', '2019-04-30', 1, '2019-05-30'],
     ['persian', '2023-09-22', 1, '2023-10-22'],
     ['hebrew', '2024-03-11', 1, '2024-04-09'],
-  ] as const)('adds a %s calendar month from %s', (calendar, value, amount, expected) => {
-    expect(
-      serializeDateValue(
-        addCalendarMonths(parseDateValue(value), calendar, amount)
-      )
-    ).toBe(expected);
-  });
+  ] as const)(
+    'adds a %s calendar month from %s',
+    (calendar, value, amount, expected) => {
+      expect(
+        serializeDateValue(
+          addCalendarMonths(parseDateValue(value), calendar, amount)
+        )
+      ).toBe(expected);
+    }
+  );
 
   it('clamps Hebrew leap-month year navigation into a common year', () => {
     expect(

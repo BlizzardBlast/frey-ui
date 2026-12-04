@@ -7,12 +7,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function LocaleProbe() {
+  return <span>{useDateLocale()}</span>;
+}
+
 describe('useDateLocale', () => {
   it('uses a deterministic locale snapshot during server rendering', () => {
-    function LocaleProbe() {
-      return <span>{useDateLocale()}</span>;
-    }
-
     expect(renderToString(<LocaleProbe />)).toContain('en-US');
   });
 

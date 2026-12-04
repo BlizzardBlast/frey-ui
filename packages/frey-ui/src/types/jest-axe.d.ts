@@ -1,11 +1,7 @@
 import 'vitest';
 
 declare module 'vitest' {
-  interface Assertion<T = unknown> {
-    toHaveNoViolations(): T;
-  }
-
-  interface AsymmetricMatchersContaining {
-    toHaveNoViolations(): void;
+  interface Matchers<R extends void | Promise<void> = void | Promise<void>> {
+    toHaveNoViolations(): R;
   }
 }

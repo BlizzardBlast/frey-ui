@@ -85,7 +85,7 @@
 
 /* Remove padding if closed to avoid seeing whitespace inside 0fr */
 .accordion_content_wrapper:not(.accordion_content_wrapper_open)
-.accordion_content {
+  .accordion_content {
   padding-bottom: 0;
 }
 

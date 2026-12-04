@@ -5,13 +5,13 @@ import {
   parseDateValue,
   serializeDateValue,
 } from '../date/dateEngine';
-import {
-  formatLocalizedNumber,
-  normalizeLocalizedDigits,
-} from '../date/dateLocale';
 import type {
   CalendarEraOption,
   DateSegmentLayoutPart,
+} from '../date/dateLocale';
+import {
+  formatLocalizedNumber,
+  normalizeLocalizedDigits,
 } from '../date/dateLocale';
 import type {
   CalendarDate,
@@ -88,8 +88,8 @@ export function createDraft(
     calendar
   );
   const templateEraLabel =
-    eraOptions.find((option) => option.id === templateCalendarDate.era)?.label ??
-    '';
+    eraOptions.find((option) => option.id === templateCalendarDate.era)
+      ?.label ?? '';
 
   if (value === null) {
     const values = createEmptyValues();

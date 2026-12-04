@@ -26,15 +26,16 @@ describe('Flex', () => {
       </Flex>
     );
 
-    expect(screen.getByTestId('flex')).toHaveStyle({
+    const flex = screen.getByTestId('flex');
+    expect(flex).toHaveStyle({
       display: 'inline-flex',
       flexDirection: 'row-reverse',
       alignItems: 'center',
       justifyContent: 'space-between',
       flexWrap: 'wrap',
-      rowGap: 'var(--frey-space-3, 0.75rem)',
-      columnGap: 'var(--frey-space-3, 0.75rem)',
     });
+    expect(flex.style.rowGap).toBe('var(--frey-space-3, 0.75rem)');
+    expect(flex.style.columnGap).toBe('var(--frey-space-3, 0.75rem)');
   });
 
   it('forwards refs to the rendered element', () => {

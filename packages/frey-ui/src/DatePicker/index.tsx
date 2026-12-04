@@ -1,13 +1,7 @@
 import React from 'react';
 import Button from '../Button';
 import Calendar from '../Calendar';
-import {
-  DateFieldControl,
-  type DateFieldProps,
-} from '../DateField';
-import Field from '../Field';
-import { CalendarIcon } from '../Icons/CalendarIcon';
-import Popover from '../Popover';
+import { DateFieldControl, type DateFieldProps } from '../DateField';
 import {
   parseDateValue,
   serializeDateValue,
@@ -15,13 +9,12 @@ import {
   validateDateConstraints,
 } from '../date/dateEngine';
 import { formatDateValue } from '../date/dateLocale';
-import type {
-  DateSegment,
-  DateValue,
-  FirstDayOfWeek,
-} from '../date/types';
+import type { DateSegment, DateValue, FirstDayOfWeek } from '../date/types';
 import { useDateLocale } from '../date/useDateLocale';
+import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { CalendarIcon } from '../Icons/CalendarIcon';
+import Popover from '../Popover';
 import styles from './datepicker.module.css';
 
 export type DatePickerProps = DateFieldProps & {
@@ -148,12 +141,15 @@ const DatePicker: DatePickerComponent = React.forwardRef<
       : 'Choose date';
   const resolvedCalendarLabel = calendarLabel ?? `${label} calendar`;
   const initialFocusRef = React.useRef<HTMLElement | null>(null);
-  const setCalendarRootRef = React.useCallback((node: HTMLDivElement | null) => {
-    initialFocusRef.current =
-      node?.querySelector<HTMLButtonElement>(
-        'button[data-date-value][tabindex="0"]'
-      ) ?? null;
-  }, []);
+  const setCalendarRootRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      initialFocusRef.current =
+        node?.querySelector<HTMLButtonElement>(
+          'button[data-date-value][tabindex="0"]'
+        ) ?? null;
+    },
+    []
+  );
 
   function handleOpenChange(nextOpen: boolean): void {
     setCurrentOpen(nextOpen);

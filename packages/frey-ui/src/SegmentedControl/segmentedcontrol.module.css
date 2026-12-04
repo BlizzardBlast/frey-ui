@@ -74,12 +74,6 @@
     color 0.2s;
 }
 
-.segmented_control_input:not(:checked):not(:disabled)
-  + .segmented_control_segment:hover {
-  background-color: var(--frey-color-surface-subtle-hover);
-  color: var(--frey-color-text-primary);
-}
-
 .segmented_control_input:checked + .segmented_control_segment {
   border-color: var(--frey-segmented-control-selected-text);
   background-color: var(--frey-segmented-control-selected-bg);
@@ -93,21 +87,27 @@
   outline-offset: 2px;
 }
 
-@supports selector(:focus-visible) {
-  .segmented_control_input:focus:not(:focus-visible)
-    + .segmented_control_segment {
-    outline: none;
-  }
+.segmented_control_input:disabled + .segmented_control_segment {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
+@supports selector(:focus-visible) {
   .segmented_control_input:focus-visible + .segmented_control_segment {
     outline: 2px solid var(--frey-segmented-control-focus-ring);
     outline-offset: 2px;
   }
+
+  .segmented_control_input:focus:not(:focus-visible)
+    + .segmented_control_segment {
+    outline: none;
+  }
 }
 
-.segmented_control_input:disabled + .segmented_control_segment {
-  opacity: 0.5;
-  cursor: not-allowed;
+.segmented_control_input:not(:checked):not(:disabled)
+  + .segmented_control_segment:hover {
+  background-color: var(--frey-color-surface-subtle-hover);
+  color: var(--frey-color-text-primary);
 }
 
 @media (forced-colors: active) {

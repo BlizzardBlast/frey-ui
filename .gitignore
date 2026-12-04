@@ -131,6 +131,7 @@ dist
 .pnp.*
 
 test-report.junit.xml
+.vitest/
 .vitest-reports/
 .junit-reports/
 apps/playwright/playwright-report/

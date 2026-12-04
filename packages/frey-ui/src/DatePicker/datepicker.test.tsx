@@ -416,14 +416,18 @@ describe('DatePicker', () => {
         getCalendarButtonLabel={getCalendarButtonLabel}
       />
     );
-    const trigger = screen.getByRole('button', { name: 'Calendar value: null' });
+    const trigger = screen.getByRole('button', {
+      name: 'Calendar value: null',
+    });
 
     expect(getCalendarButtonLabel).toHaveBeenCalledWith(null);
     await user.click(trigger);
     expect(
       screen.getByRole('dialog', { name: 'Settlement calendar' })
     ).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Earlier period' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Earlier period' })
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Later period' })).toBeVisible();
     expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Mon');
     await waitFor(() => {
@@ -476,11 +480,7 @@ describe('DatePicker', () => {
 
   it('uses the local date contract when today is omitted', () => {
     render(
-      <DatePicker
-        label='Appointment date'
-        value='2024-03-20'
-        locale='en-US'
-      />
+      <DatePicker label='Appointment date' value='2024-03-20' locale='en-US' />
     );
 
     expect(

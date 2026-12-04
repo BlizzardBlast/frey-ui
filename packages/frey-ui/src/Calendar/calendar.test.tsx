@@ -123,11 +123,7 @@ describe('Calendar', () => {
 
   it('focuses today for controlled null and honors default focused value', () => {
     const { rerender } = render(
-      <Calendar
-        label='Appointment date'
-        value={null}
-        today='2024-03-15'
-      />
+      <Calendar label='Appointment date' value={null} today='2024-03-15' />
     );
 
     expect(getDayButton('March 15, 2024')).toHaveAttribute('tabindex', '0');
@@ -355,7 +351,9 @@ describe('Calendar', () => {
         onValueChange={onValueChange}
       />
     );
-    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Previous month' })
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
     expect(getGridDayButtons().every((button) => button.tabIndex === -1)).toBe(
       true
@@ -375,7 +373,9 @@ describe('Calendar', () => {
         today='2024-03-01'
       />
     );
-    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Previous month' })
+    ).toBeDisabled();
 
     rerender(
       <Calendar

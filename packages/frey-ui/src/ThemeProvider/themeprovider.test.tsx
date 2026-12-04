@@ -14,6 +14,11 @@ function ThemeConsumer() {
   );
 }
 
+function InvalidConsumer() {
+  useTheme();
+  return <div>Invalid usage</div>;
+}
+
 describe('ThemeProvider', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -21,11 +26,6 @@ describe('ThemeProvider', () => {
   });
 
   it('throws when useTheme is consumed outside ThemeProvider', () => {
-    function InvalidConsumer() {
-      useTheme();
-      return <div>Invalid usage</div>;
-    }
-
     expect(() => {
       render(<InvalidConsumer />);
     }).toThrow('useTheme must be used within a ThemeProvider.');

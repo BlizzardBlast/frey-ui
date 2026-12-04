@@ -6,11 +6,11 @@ import {
   parseDateValue,
   serializeDateValue,
 } from '../date/dateEngine';
-import { normalizeLocalizedDigits } from '../date/dateLocale';
 import type {
   CalendarEraOption,
   DateSegmentLayoutPart,
 } from '../date/dateLocale';
+import { normalizeLocalizedDigits } from '../date/dateLocale';
 import type {
   DateCalendar,
   DateSegment,
@@ -19,9 +19,9 @@ import type {
 } from '../date/types';
 import {
   createDraft,
+  type DateDraft,
   draftReducer,
   getDraftValue,
-  type DateDraft,
 } from './dateFieldState';
 
 export type DateFieldKeyCommand =

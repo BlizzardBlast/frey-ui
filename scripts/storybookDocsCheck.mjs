@@ -166,12 +166,7 @@ function collectExplicitPropsFromDeclaration(
   visited = new Set()
 ) {
   if (ts.isInterfaceDeclaration(declaration)) {
-    return collectExplicitPropsFromMembers(
-      declaration.members,
-      sourceFile,
-      ts,
-      visited
-    );
+    return collectExplicitPropsFromMembers(declaration.members, ts);
   }
 
   return collectExplicitPropsFromTypeNode(
@@ -182,12 +177,7 @@ function collectExplicitPropsFromDeclaration(
   );
 }
 
-function collectExplicitPropsFromMembers(
-  members,
-  sourceFile,
-  ts,
-  visited = new Set()
-) {
+function collectExplicitPropsFromMembers(members, ts) {
   const props = new Set();
 
   for (const member of members) {
@@ -220,12 +210,7 @@ function collectExplicitPropsFromTypeNode(
   const current = unwrapExpression(typeNode, ts);
 
   if (ts.isTypeLiteralNode(current)) {
-    return collectExplicitPropsFromMembers(
-      current.members,
-      sourceFile,
-      ts,
-      visited
-    );
+    return collectExplicitPropsFromMembers(current.members, ts);
   }
 
   if (ts.isIntersectionTypeNode(current)) {

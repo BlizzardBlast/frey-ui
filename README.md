@@ -10,7 +10,7 @@ This repository contains the Frey UI component library, Storybook docs app, and 
 
 ## Requirements
 
-- Node.js `24.16.0` (see `.nvmrc`)
+- Node.js `24.23.0` (see `.nvmrc`)
 - pnpm `11.20.0`
 
 ## Getting Started
@@ -53,6 +53,10 @@ Library status and priorities evolve quickly.
 - Hosted: [BlizzardBlast.github.io/frey-ui](https://BlizzardBlast.github.io/frey-ui)
 
 ## Release Workflow
+
+`pnpm version-packages` requires a pending changeset and exits with code 1 when there are none.
+Use `pnpm format` for generated release files if needed. Changesets 3.1.0's Biome integration
+invokes the package name as the executable, which pnpm cannot resolve.
 
 ```bash
 pnpm changeset

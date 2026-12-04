@@ -9,6 +9,13 @@ function getSegment(name: 'Era' | 'Year' | 'Month' | 'Day') {
   return screen.getByRole('spinbutton', { name });
 }
 
+function ControlledDateField() {
+  const [value, setValue] = useState<string | null>('2024-03-20');
+  return (
+    <DateField label='Start date' value={value} onValueChange={setValue} />
+  );
+}
+
 describe('DateField', () => {
   it('renders a labeled segmented group in locale order and forwards its ref', () => {
     const ref = createRef<HTMLDivElement>();
@@ -180,13 +187,6 @@ describe('DateField', () => {
 
   it('accepts controlled updates as the source of truth', async () => {
     const user = userEvent.setup();
-    function ControlledDateField() {
-      const [value, setValue] = useState<string | null>('2024-03-20');
-      return (
-        <DateField label='Start date' value={value} onValueChange={setValue} />
-      );
-    }
-
     render(<ControlledDateField />);
     await user.click(getSegment('Day'));
     fireEvent.change(getSegment('Day'), { target: { value: '21' } });

@@ -113,6 +113,11 @@ function OverflowToastHarness() {
   );
 }
 
+function InvalidConsumer() {
+  useToast();
+  return <div>Invalid usage</div>;
+}
+
 describe('Toast', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -120,11 +125,6 @@ describe('Toast', () => {
   });
 
   it('throws when useToast is used outside ToastProvider', () => {
-    function InvalidConsumer() {
-      useToast();
-      return <div>Invalid usage</div>;
-    }
-
     expect(() => {
       render(<InvalidConsumer />);
     }).toThrow('useToast must be used within a ToastProvider.');

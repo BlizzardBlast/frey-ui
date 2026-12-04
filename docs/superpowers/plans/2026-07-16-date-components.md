@@ -177,20 +177,20 @@ export type DatePickerProps = {
 
 ## Reuse and Visibility Decisions
 
-| Unit | Visibility | Decision |
-| --- | --- | --- |
-| `DateField` | Public | Locale-aware segmented entry with ISO value and form participation. |
-| `Calendar` | Public | Standalone single-month, single-date calendar. |
-| `DatePicker` | Public | Composition of DateField, Calendar, and Popover. |
-| Calendar engine | Internal | Parsing, epoch-day math, adapters, comparison, and constraints. |
-| Locale formatter | Internal | Order, digits, literals, labels, direction, and accessible text. |
-| Date draft reducer | Internal | Partial entry, typeahead, paste, reconciliation, and commit. |
-| Calendar grid model | Internal | Fixed grid, focus, visible month, selection, and availability. |
-| `Field` | Reuse | Label, messages, required state, IDs, and descriptions. |
-| `Popover`/`Portal` | Reuse with seam | Position, dismissal, containment, theme propagation, and focus return. |
-| `Button` | Selective reuse | Navigation, clear, and trigger; native buttons remain preferred for day cells. |
-| Icons | Reuse and extend | Reuse Close and ChevronDown; add Calendar through `IconSvg`. |
-| State/ARIA utilities | Reuse | `useControllableValue`, `computeAriaProps`, and `mergeRefs`. |
+| Unit                 | Visibility       | Decision                                                                       |
+| -------------------- | ---------------- | ------------------------------------------------------------------------------ |
+| `DateField`          | Public           | Locale-aware segmented entry with ISO value and form participation.            |
+| `Calendar`           | Public           | Standalone single-month, single-date calendar.                                 |
+| `DatePicker`         | Public           | Composition of DateField, Calendar, and Popover.                               |
+| Calendar engine      | Internal         | Parsing, epoch-day math, adapters, comparison, and constraints.                |
+| Locale formatter     | Internal         | Order, digits, literals, labels, direction, and accessible text.               |
+| Date draft reducer   | Internal         | Partial entry, typeahead, paste, reconciliation, and commit.                   |
+| Calendar grid model  | Internal         | Fixed grid, focus, visible month, selection, and availability.                 |
+| `Field`              | Reuse            | Label, messages, required state, IDs, and descriptions.                        |
+| `Popover`/`Portal`   | Reuse with seam  | Position, dismissal, containment, theme propagation, and focus return.         |
+| `Button`             | Selective reuse  | Navigation, clear, and trigger; native buttons remain preferred for day cells. |
+| Icons                | Reuse and extend | Reuse Close and ChevronDown; add Calendar through `IconSvg`.                   |
+| State/ARIA utilities | Reuse            | `useControllableValue`, `computeAriaProps`, and `mergeRefs`.                   |
 
 Trade-offs:
 

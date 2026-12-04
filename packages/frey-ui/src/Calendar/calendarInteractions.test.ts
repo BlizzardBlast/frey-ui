@@ -65,11 +65,14 @@ describe('Calendar interactions', () => {
       'ltr',
       { type: 'move', movement: { unit: 'year', amount: 1 } },
     ],
-  ] as const)('resolves %s with shift=%s in %s', (key, shiftKey, direction, expected) => {
-    expect(resolveCalendarKeyboardCommand(key, shiftKey, direction)).toEqual(
-      expected
-    );
-  });
+  ] as const)(
+    'resolves %s with shift=%s in %s',
+    (key, shiftKey, direction, expected) => {
+      expect(resolveCalendarKeyboardCommand(key, shiftKey, direction)).toEqual(
+        expected
+      );
+    }
+  );
 
   it.each(['Enter', ' '] as const)('resolves %j as activation', (key) => {
     expect(resolveCalendarKeyboardCommand(key, false, 'ltr')).toEqual({

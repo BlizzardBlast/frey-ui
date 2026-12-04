@@ -261,27 +261,25 @@ describe('Drawer', () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each([
-    'left',
-    'right',
-    'top',
-    'bottom',
-  ] as const)('renders the %s placement', (placement) => {
-    render(
-      <Drawer open placement={placement}>
-        <Drawer.Content>
-          <Drawer.Header>
-            <Drawer.Title>{placement} drawer</Drawer.Title>
-          </Drawer.Header>
-          <Drawer.Body>Placement body</Drawer.Body>
-        </Drawer.Content>
-      </Drawer>
-    );
+  it.each(['left', 'right', 'top', 'bottom'] as const)(
+    'renders the %s placement',
+    (placement) => {
+      render(
+        <Drawer open placement={placement}>
+          <Drawer.Content>
+            <Drawer.Header>
+              <Drawer.Title>{placement} drawer</Drawer.Title>
+            </Drawer.Header>
+            <Drawer.Body>Placement body</Drawer.Body>
+          </Drawer.Content>
+        </Drawer>
+      );
 
-    expect(
-      screen.getByText('Placement body').closest('[data-placement]')
-    ).toHaveAttribute('data-placement', placement);
-  });
+      expect(
+        screen.getByText('Placement body').closest('[data-placement]')
+      ).toHaveAttribute('data-placement', placement);
+    }
+  );
 
   it('renders the footer compound component', () => {
     render(

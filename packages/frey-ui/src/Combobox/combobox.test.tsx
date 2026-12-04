@@ -20,6 +20,52 @@ const options: ReadonlyArray<ComboboxOption> = [
   },
 ];
 
+function ControlledCombobox() {
+  const [value, setValue] = useState('Indonesia');
+
+  return (
+    <>
+      <Combobox
+        label='Country'
+        options={options}
+        value={value}
+        onChange={(event: ChangeEvent<HTMLInputElement>) =>
+          setValue(event.target.value)
+        }
+      />
+      <small data-testid='current-value'>{value}</small>
+    </>
+  );
+}
+
+function ControlledSelectCombobox() {
+  const [value, setValue] = useState('Indonesia');
+
+  return (
+    <Combobox
+      label='Country'
+      options={options}
+      value={value}
+      onChange={(event: ChangeEvent<HTMLInputElement>) =>
+        setValue(event.target.value)
+      }
+    />
+  );
+}
+
+function DisableAfterOpenCombobox() {
+  const [isDisabled, setIsDisabled] = useState(false);
+
+  return (
+    <div>
+      <button type='button' onClick={() => setIsDisabled(true)}>
+        Disable combobox
+      </button>
+      <Combobox label='Country' options={options} disabled={isDisabled} />
+    </div>
+  );
+}
+
 describe('Combobox', () => {
   it('renders with an accessible label', () => {
     render(<Combobox label='Country' options={options} />);
@@ -92,24 +138,6 @@ describe('Combobox', () => {
 
   it('supports controlled value updates', async () => {
     const user = userEvent.setup();
-
-    function ControlledCombobox() {
-      const [value, setValue] = useState('Indonesia');
-
-      return (
-        <>
-          <Combobox
-            label='Country'
-            options={options}
-            value={value}
-            onChange={(event: ChangeEvent<HTMLInputElement>) =>
-              setValue(event.target.value)
-            }
-          />
-          <small data-testid='current-value'>{value}</small>
-        </>
-      );
-    }
 
     render(<ControlledCombobox />);
 
@@ -456,21 +484,6 @@ describe('Combobox', () => {
   it('keeps listbox closed after selecting an option in controlled mode', async () => {
     const user = userEvent.setup();
 
-    function ControlledSelectCombobox() {
-      const [value, setValue] = useState('Indonesia');
-
-      return (
-        <Combobox
-          label='Country'
-          options={options}
-          value={value}
-          onChange={(event: ChangeEvent<HTMLInputElement>) =>
-            setValue(event.target.value)
-          }
-        />
-      );
-    }
-
     render(<ControlledSelectCombobox />);
 
     const input = screen.getByRole('combobox', {
@@ -487,19 +500,6 @@ describe('Combobox', () => {
 
   it('updates aria-expanded and aria-controls when component becomes disabled', async () => {
     const user = userEvent.setup();
-
-    function DisableAfterOpenCombobox() {
-      const [isDisabled, setIsDisabled] = useState(false);
-
-      return (
-        <div>
-          <button type='button' onClick={() => setIsDisabled(true)}>
-            Disable combobox
-          </button>
-          <Combobox label='Country' options={options} disabled={isDisabled} />
-        </div>
-      );
-    }
 
     render(<DisableAfterOpenCombobox />);
 

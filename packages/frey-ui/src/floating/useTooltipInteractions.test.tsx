@@ -163,23 +163,22 @@ describe('useTooltipInteractions', () => {
     expect(onOpenChange).toHaveBeenCalledWith(true);
   });
 
-  it.each([
-    'input',
-    'textarea',
-    'contenteditable',
-  ] as const)('falls back to %s focus after pointer input without focus-visible support', (kind) => {
-    const onOpenChange = vi.fn();
-    render(<TooltipInputFixture kind={kind} onOpenChange={onOpenChange} />);
-    const trigger = screen.getByRole('textbox', { name: 'Tooltip input' });
-    vi.spyOn(trigger, 'matches').mockImplementation(() => {
-      throw new Error(':focus-visible is unsupported');
-    });
+  it.each(['input', 'textarea', 'contenteditable'] as const)(
+    'falls back to %s focus after pointer input without focus-visible support',
+    (kind) => {
+      const onOpenChange = vi.fn();
+      render(<TooltipInputFixture kind={kind} onOpenChange={onOpenChange} />);
+      const trigger = screen.getByRole('textbox', { name: 'Tooltip input' });
+      vi.spyOn(trigger, 'matches').mockImplementation(() => {
+        throw new Error(':focus-visible is unsupported');
+      });
 
-    fireEvent.pointerDown(trigger, { pointerType: 'mouse' });
-    fireEvent.focus(trigger);
+      fireEvent.pointerDown(trigger, { pointerType: 'mouse' });
+      fireEvent.focus(trigger);
 
-    expect(onOpenChange).toHaveBeenCalledWith(true);
-  });
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+    }
+  );
 
   it('does not treat a checkbox as typeable without focus-visible support', () => {
     const onOpenChange = vi.fn();
