@@ -196,9 +196,9 @@ export const empty_results_state = meta.story({
     await userEvent.click(input);
     await userEvent.type(input, 'no-match-value');
 
-    await expect(
-      await screen.findByText('No commands found.')
-    ).toBeInTheDocument();
+    await expect(await screen.findByRole('status')).toHaveTextContent(
+      'No commands found.'
+    );
   },
 });
 

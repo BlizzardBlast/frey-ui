@@ -166,7 +166,7 @@ describe('CommandPalette', () => {
     await user.clear(input);
     await user.type(input, 'definitely-not-here');
 
-    expect(screen.getByText('No commands found.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No commands found.');
     expect(
       screen.queryByRole('option', {
         name: /Manage billing/i,
@@ -313,6 +313,10 @@ describe('CommandPalette', () => {
     const dialog = await screen.findByRole('dialog');
     const input = within(dialog).getByRole('combobox');
     const list = within(dialog).getByRole('listbox');
+    const status = within(dialog).getByRole('status');
+    expect(status).toBeEmptyDOMElement();
+    expect(list).not.toContainElement(status);
+
     await user.type(input, 'rename-project');
     expect(
       within(list).getByRole('option', { name: 'Rename project' })
@@ -325,9 +329,8 @@ describe('CommandPalette', () => {
     await user.clear(input);
     await user.type(input, 'unmatched');
     expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('status')).toHaveTextContent(
-      'No commands found.'
-    );
+    expect(within(dialog).getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent('No commands found.');
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).not.toHaveAttribute('aria-controls');
     expect(input).not.toHaveAttribute('aria-activedescendant');
@@ -337,7 +340,44 @@ describe('CommandPalette', () => {
     await user.clear(input);
     expect(within(dialog).getByRole('listbox')).toBe(list);
     expect(input).toHaveAttribute('aria-controls', list.id);
-    expect(within(dialog).queryByRole('status')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it('announces changes to a custom empty message and preserves its markup', async () => {
+    const palette = (message: string) => (
+      <CommandPalette defaultOpen>
+        <CommandPalette.Content>
+          <CommandPalette.Input />
+          <CommandPalette.List>
+            <CommandPalette.Empty>
+              <strong>Search</strong> {message}
+            </CommandPalette.Empty>
+          </CommandPalette.List>
+        </CommandPalette.Content>
+      </CommandPalette>
+    );
+    const { rerender } = render(palette('found nothing.'));
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Search found nothing.');
+    expect(screen.getByText('Search', { selector: 'strong' })).toBeVisible();
+
+    rerender(palette('has no matching actions.'));
+    await waitFor(() =>
+      expect(status).toHaveTextContent('Search has no matching actions.')
+    );
+  });
+
+  it('keeps an inline status when the empty message is outside the dialog', () => {
+    render(
+      <CommandPalette>
+        <CommandPalette.Empty>No actions found.</CommandPalette.Empty>
+      </CommandPalette>
+    );
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveTextContent('No actions found.');
   });
 
   it('preserves group labels and excludes consumer-hidden commands', async () => {
@@ -519,7 +559,7 @@ describe('CommandPalette', () => {
     fireEvent.keyDown(input, { key: 'ArrowUp' });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    expect(screen.getByText('No commands found.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('No commands found.');
     expect(onSelect).not.toHaveBeenCalled();
   });
 

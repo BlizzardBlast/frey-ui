@@ -5,6 +5,7 @@ import Dialog, {
   type DialogTriggerProps,
 } from '../Dialog';
 import { useControllableValue } from '../hooks/useControllableState';
+import { mergeRefs } from '../utils/mergeRefs';
 import styles from './commandpalette.module.css';
 
 type RegisteredCommandItem = {
@@ -47,6 +48,8 @@ type CommandPaletteContextValue = {
 const CommandPaletteContext = createContext<CommandPaletteContextValue | null>(
   null
 );
+const CommandPaletteStatusContext =
+  createContext<React.RefObject<HTMLOutputElement | null> | null>(null);
 
 function useCommandPaletteContext() {
   const context = useContext(CommandPaletteContext);
@@ -396,6 +399,8 @@ const CommandPaletteContent: CommandPaletteContentComponent = React.forwardRef<
   },
   ref
 ) {
+  const statusRef = React.useRef<HTMLOutputElement>(null);
+
   return (
     <Dialog.Content
       ref={ref}
@@ -410,7 +415,15 @@ const CommandPaletteContent: CommandPaletteContentComponent = React.forwardRef<
       className={clsx(styles.command_palette_content, className)}
       {...contentProps}
     >
-      {children}
+      <CommandPaletteStatusContext.Provider value={statusRef}>
+        {children}
+        <output
+          ref={statusRef}
+          aria-live='polite'
+          aria-atomic='true'
+          className={styles.visually_hidden}
+        />
+      </CommandPaletteStatusContext.Provider>
     </Dialog.Content>
   );
 });
@@ -817,6 +830,33 @@ const CommandPaletteEmpty: CommandPaletteEmptyComponent = React.forwardRef<
   ref
 ) {
   const { hasVisibleItems } = useCommandPaletteContext();
+  const statusRef = useContext(CommandPaletteStatusContext);
+  const messageRef = React.useRef<HTMLParagraphElement>(null);
+
+  React.useEffect(() => {
+    const message = messageRef.current;
+    const status = statusRef?.current;
+    if (hasVisibleItems || !message || !status) {
+      return;
+    }
+
+    // Keep the live region mounted before the visible message enters the list.
+    const syncStatus = () => {
+      status.textContent = message.textContent;
+    };
+    syncStatus();
+    const observer = new MutationObserver(syncStatus);
+    observer.observe(message, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+
+    return () => {
+      observer.disconnect();
+      status.textContent = '';
+    };
+  }, [hasVisibleItems, statusRef]);
 
   if (hasVisibleItems) {
     return null;
@@ -824,9 +864,9 @@ const CommandPaletteEmpty: CommandPaletteEmptyComponent = React.forwardRef<
 
   return (
     <p
-      ref={ref}
-      role='status'
-      aria-live='polite'
+      ref={mergeRefs(messageRef, ref)}
+      role={statusRef ? undefined : 'status'}
+      aria-live={statusRef ? undefined : 'polite'}
       className={clsx(styles.command_palette_empty, className)}
       {...props}
     >
