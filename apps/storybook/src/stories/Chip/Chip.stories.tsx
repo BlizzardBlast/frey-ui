@@ -122,9 +122,10 @@ export const clickable_chip = meta.story({
   play: async ({ canvas, args, userEvent }) => {
     const chips = canvas.getAllByRole('button', { name: 'Chip' });
     await expect(chips).toHaveLength(2);
-    for (const chip of chips) {
-      await userEvent.click(chip);
-    }
+    const [filled, outlined] = chips;
+    await userEvent.click(filled);
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+    await userEvent.click(outlined);
     await expect(args.onClick).toHaveBeenCalledTimes(2);
   },
 });

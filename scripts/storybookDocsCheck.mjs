@@ -346,43 +346,32 @@ function resolveExplicitPropNames(filePath, storySourceFile, ts) {
   return [];
 }
 
+function unwrapMetaOptions(initializer, ts) {
+  const value = unwrapExpression(initializer, ts);
+  if (
+    ts.isCallExpression(value) &&
+    ts.isPropertyAccessExpression(value.expression) &&
+    value.expression.name.text === 'meta' &&
+    value.arguments.length > 0
+  ) {
+    return unwrapExpression(value.arguments[0], ts);
+  }
+  return value;
+}
+
 function findMetaObject(sourceFile, ts) {
-  for (const statement of sourceFile.statements) {
-    if (!ts.isVariableStatement(statement)) {
+  const declarations = sourceFile.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => statement.declarationList.declarations);
+
+  for (const { name, initializer } of declarations) {
+    if (!ts.isIdentifier(name) || name.text !== 'meta' || !initializer) {
       continue;
     }
 
-    for (const declaration of statement.declarationList.declarations) {
-      if (
-        !ts.isIdentifier(declaration.name) ||
-        declaration.name.text !== 'meta'
-      ) {
-        continue;
-      }
-
-      if (!declaration.initializer) {
-        continue;
-      }
-
-      const initializer = unwrapExpression(declaration.initializer, ts);
-
-      if (ts.isObjectLiteralExpression(initializer)) {
-        return initializer;
-      }
-
-      if (
-        ts.isCallExpression(initializer) &&
-        ts.isPropertyAccessExpression(initializer.expression) &&
-        initializer.expression.name.text === 'meta'
-      ) {
-        const [argument] = initializer.arguments;
-        if (argument) {
-          const options = unwrapExpression(argument, ts);
-          if (ts.isObjectLiteralExpression(options)) {
-            return options;
-          }
-        }
-      }
+    const options = unwrapMetaOptions(initializer, ts);
+    if (ts.isObjectLiteralExpression(options)) {
+      return options;
     }
   }
 

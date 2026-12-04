@@ -67,6 +67,11 @@ const meta = preview.type<{ args: AccordionStoryProps }>().meta({
       },
     },
   },
+  subcomponents: {
+    'Accordion.Item': Accordion.Item,
+    'Accordion.Trigger': Accordion.Trigger,
+    'Accordion.Content': Accordion.Content,
+  },
 });
 
 /** Group supporting details into expandable sections with one panel open at a time. */

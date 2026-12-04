@@ -51,6 +51,11 @@ const meta = preview.type<{ args: TabsStoryProps }>().meta({
       },
     },
   },
+  subcomponents: {
+    'Tabs.List': Tabs.List,
+    'Tabs.Trigger': Tabs.Trigger,
+    'Tabs.Content': Tabs.Content,
+  },
 });
 
 /** Group sections so only the selected panel is shown. */
