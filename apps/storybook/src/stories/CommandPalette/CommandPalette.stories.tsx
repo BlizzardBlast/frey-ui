@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, CommandPalette, type CommandPaletteProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
 import { expect, fn, screen, userEvent } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type CommandPaletteStoryProps = Pick<
   CommandPaletteProps,
@@ -35,8 +35,10 @@ function base_palette_items() {
   );
 }
 
-const meta: Meta<CommandPaletteStoryProps> = {
+/** Provide searchable keyboard access to commands and destinations. */
+const meta = preview.type<{ args: CommandPaletteStoryProps }>().meta({
   component: CommandPalette,
+  args: { children: null },
   parameters: {
     layout: 'centered',
   },
@@ -111,13 +113,10 @@ const meta: Meta<CommandPaletteStoryProps> = {
       },
     },
   },
-} satisfies Meta<CommandPaletteStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<CommandPaletteStoryProps>;
-
-export const basic_command_palette: Story = {
+/** Use one searchable entry point for common project actions. */
+export const basic_command_palette = meta.story({
   args: {
     defaultOpen: false,
     onSelect: fn(),
@@ -148,9 +147,10 @@ export const basic_command_palette: Story = {
 
     await expect(args.onSelect).toHaveBeenCalledWith('invite-member');
   },
-} satisfies Story;
+});
 
-export const grouped_actions: Story = {
+/** Group related commands so they remain scannable when no filter is applied. */
+export const grouped_actions = meta.story({
   args: {
     defaultOpen: false,
   },
@@ -165,9 +165,10 @@ export const grouped_actions: Story = {
       </CommandPalette.Content>
     </CommandPalette>
   ),
-} satisfies Story;
+});
 
-export const empty_results_state: Story = {
+/** Explain why no commands are shown when a search has no matches. */
+export const empty_results_state = meta.story({
   args: {
     defaultOpen: false,
   },
@@ -199,9 +200,10 @@ export const empty_results_state: Story = {
       await screen.findByText('No commands found.')
     ).toBeInTheDocument();
   },
-} satisfies Story;
+});
 
-export const disabled_items: Story = {
+/** Show an unavailable command without allowing it to execute. */
+export const disabled_items = meta.story({
   args: {
     defaultOpen: false,
     onSelect: fn(),
@@ -232,9 +234,10 @@ export const disabled_items: Story = {
 
     await expect(args.onSelect).toHaveBeenCalledWith('archive-project');
   },
-} satisfies Story;
+});
 
-export const controlled_open_state: Story = {
+/** Let application state own when the command palette opens and closes. */
+export const controlled_open_state = meta.story({
   args: {
     defaultOpen: false,
   },
@@ -275,9 +278,10 @@ export const controlled_open_state: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const search_driven_workspace_switcher: Story = {
+/** Use search to switch among workspaces when the list is too long to scan. */
+export const search_driven_workspace_switcher = meta.story({
   args: {
     defaultOpen: false,
   },
@@ -322,4 +326,4 @@ export const search_driven_workspace_switcher: Story = {
       </CommandPalette.Content>
     </CommandPalette>
   ),
-} satisfies Story;
+});

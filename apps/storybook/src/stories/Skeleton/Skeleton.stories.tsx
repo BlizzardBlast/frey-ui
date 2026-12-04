@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { SkeletonProps } from 'frey-ui';
 import { Skeleton } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type SkeletonStoryProps = Pick<
   SkeletonProps,
   'width' | 'height' | 'shape' | 'className' | 'style'
 >;
 
-const meta: Meta<SkeletonStoryProps> = {
+/** Reserve space for content whose shape is known while data is loading. */
+const meta = preview.type<{ args: SkeletonStoryProps }>().meta({
   component: Skeleton,
   parameters: {
     layout: 'centered',
@@ -77,26 +78,26 @@ const meta: Meta<SkeletonStoryProps> = {
       },
     },
   },
-} satisfies Meta<SkeletonStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<SkeletonStoryProps>;
-
-export const rectangle: Story = {
+/** Reserve the space of a rectangular image or panel. */
+export const rectangle = meta.story({
   args: {
     width: 200,
     height: 20,
   },
-} satisfies Story;
+});
 
-export const circle: Story = {
+/** Reserve the space of an avatar or another circular visual. */
+export const circle = meta.story({
   args: {
     shape: 'circle',
     width: 48,
   },
-} satisfies Story;
+});
 
-export const text_lines: Story = {
+/** Reserve the space of a paragraph while its text loads. */
+export const text_lines = meta.story({
   render: () => (
     <div className='flex flex-col gap-2' style={{ width: 300 }}>
       <Skeleton width='80%' height={16} />
@@ -104,9 +105,10 @@ export const text_lines: Story = {
       <Skeleton width='60%' height={16} />
     </div>
   ),
-} satisfies Story;
+});
 
-export const card_skeleton: Story = {
+/** Keep the layout of a card stable while its content loads. */
+export const card_skeleton = meta.story({
   render: () => (
     <div className='flex gap-4 items-start' style={{ width: 320 }}>
       <Skeleton shape='circle' width={48} />
@@ -117,9 +119,10 @@ export const card_skeleton: Story = {
       </div>
     </div>
   ),
-} satisfies Story;
+});
 
-export const various_sizes: Story = {
+/** Choose placeholder dimensions that match the layout of the loaded content. */
+export const various_sizes = meta.story({
   render: () => (
     <div className='flex flex-col gap-4 items-start'>
       <Skeleton width={100} height={100} />
@@ -128,4 +131,4 @@ export const various_sizes: Story = {
       <Skeleton width='100%' height={40} />
     </div>
   ),
-} satisfies Story;
+});

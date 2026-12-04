@@ -1,14 +1,16 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Drawer, type DrawerProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type DrawerStoryProps = Pick<
   DrawerProps,
   'children' | 'open' | 'defaultOpen' | 'onOpenChange' | 'placement'
 >;
 
-const meta: Meta<DrawerStoryProps> = {
+/** Show a modal panel from a screen edge when a workflow needs more vertical or horizontal space. */
+const meta = preview.type<{ args: DrawerStoryProps }>().meta({
   component: Drawer,
+  args: { children: null },
   parameters: {
     layout: 'fullscreen',
   },
@@ -75,13 +77,10 @@ const meta: Meta<DrawerStoryProps> = {
       },
     },
   },
-} satisfies Meta<DrawerStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<DrawerStoryProps>;
-
-export const basic_drawer: Story = {
+/** Open supporting content at the edge of the current view. */
+export const basic_drawer = meta.story({
   args: {
     placement: 'right',
     defaultOpen: false,
@@ -112,9 +111,10 @@ export const basic_drawer: Story = {
       </Drawer>
     </div>
   ),
-} satisfies Story;
+});
 
-export const placement_variants: Story = {
+/** Compare edges to find a placement that fits the page and its controls. */
+export const placement_variants = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: 10, padding: 24 }}>
       {(['left', 'right', 'top', 'bottom'] as const).map((placement) => (
@@ -134,9 +134,10 @@ export const placement_variants: Story = {
       ))}
     </div>
   ),
-} satisfies Story;
+});
 
-export const controlled_drawer: Story = {
+/** Let application state control drawer visibility alongside other UI. */
+export const controlled_drawer = meta.story({
   args: {
     placement: 'right',
     defaultOpen: false,
@@ -194,4 +195,4 @@ export const controlled_drawer: Story = {
       </div>
     );
   },
-} satisfies Story;
+});

@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { SelectProps } from 'frey-ui';
 import { Select } from 'frey-ui';
 import { useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type SelectStoryProps = Pick<
   SelectProps,
@@ -16,7 +16,8 @@ type SelectStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<SelectStoryProps> = {
+/** Offer a native single-select control when a choice does not need typeahead. */
+const meta = preview.type<{ args: SelectStoryProps }>().meta({
   component: Select,
   parameters: {
     layout: 'centered',
@@ -139,13 +140,10 @@ const meta: Meta<SelectStoryProps> = {
       },
     },
   },
-} satisfies Meta<SelectStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<SelectStoryProps>;
-
-export const basic_select: Story = {
+/** Ask for a team using a short list of predefined options. */
+export const basic_select = meta.story({
   render: (args) => (
     <Select {...args}>
       <option value='product'>Product</option>
@@ -157,9 +155,10 @@ export const basic_select: Story = {
     label: 'Team',
     placeholder: 'Select a team',
   },
-} satisfies Story;
+});
 
-export const with_helper_text: Story = {
+/** Explain how a selected country affects localization. */
+export const with_helper_text = meta.story({
   render: (args) => (
     <Select {...args}>
       <option value='id'>Indonesia</option>
@@ -171,9 +170,10 @@ export const with_helper_text: Story = {
     label: 'Country',
     helperText: 'Used for localization defaults.',
   },
-} satisfies Story;
+});
 
-export const with_error: Story = {
+/** Tell people why a required role still needs to be selected. */
+export const with_error = meta.story({
   render: (args) => (
     <Select {...args}>
       <option value='owner'>Owner</option>
@@ -184,9 +184,10 @@ export const with_error: Story = {
     label: 'Role',
     error: 'Role is required.',
   },
-} satisfies Story;
+});
 
-export const sizes: Story = {
+/** Match the select height to adjacent controls. */
+export const sizes = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 12, width: 320 }}>
       <Select label='Small' size='sm'>
@@ -200,9 +201,11 @@ export const sizes: Story = {
       </Select>
     </div>
   ),
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep the chosen permission level synchronized with parent state. */
+export const controlled = meta.story({
+  args: { label: 'Permission level' },
   render: function ControlledSelect(args) {
     const [value, setValue] = useState('owner');
 
@@ -210,7 +213,6 @@ export const controlled: Story = {
       <div style={{ display: 'grid', gap: 8 }}>
         <Select
           {...args}
-          label='Permission level'
           value={value}
           onChange={(event) => setValue(event.target.value)}
         >
@@ -222,4 +224,4 @@ export const controlled: Story = {
       </div>
     );
   },
-} satisfies Story;
+});

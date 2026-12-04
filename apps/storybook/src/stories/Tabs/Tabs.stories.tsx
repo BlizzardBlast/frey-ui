@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Card, Tabs, type TabsProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type TabsStoryProps = Pick<
   TabsProps,
   'value' | 'defaultValue' | 'onValueChange'
 >;
 
-const meta: Meta<TabsStoryProps> = {
+/** Switch among related panels that share one place in the interface. */
+const meta = preview.type<{ args: TabsStoryProps }>().meta({
   component: Tabs,
   parameters: {
     layout: 'centered',
@@ -50,13 +51,10 @@ const meta: Meta<TabsStoryProps> = {
       },
     },
   },
-} satisfies Meta<TabsStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<TabsStoryProps>;
-
-export const basic: Story = {
+/** Group sections so only the selected panel is shown. */
+export const basic = meta.story({
   args: {
     defaultValue: 'account',
   },
@@ -82,9 +80,10 @@ export const basic: Story = {
       </Card.Content>
     </Card>
   ),
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Synchronize selected tabs with state elsewhere in the application. */
+export const controlled = meta.story({
   args: {
     defaultValue: 'billing',
   },
@@ -132,4 +131,4 @@ export const controlled: Story = {
       </Card>
     );
   },
-} satisfies Story;
+});

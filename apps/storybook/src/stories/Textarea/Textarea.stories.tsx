@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { TextareaProps } from 'frey-ui';
 import { Textarea } from 'frey-ui';
 import { useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type TextareaStoryProps = Pick<
   TextareaProps,
@@ -17,7 +17,8 @@ type TextareaStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<TextareaStoryProps> = {
+/** Collect text that needs more than one line in a form. */
+const meta = preview.type<{ args: TextareaStoryProps }>().meta({
   component: Textarea,
   parameters: {
     layout: 'centered',
@@ -153,51 +154,52 @@ const meta: Meta<TextareaStoryProps> = {
       },
     },
   },
-} satisfies Meta<TextareaStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<TextareaStoryProps>;
-
-export const basic_textarea: Story = {
+/** Give people enough room for feedback or notes. */
+export const basic_textarea = meta.story({
   args: {
     label: 'Bio',
     placeholder: 'Tell us about yourself...',
   },
-} satisfies Story;
+});
 
-export const with_helper_text: Story = {
+/** Explain the expected content or length before entry. */
+export const with_helper_text = meta.story({
   args: {
     label: 'Product description',
     helperText: 'Markdown is not supported.',
     placeholder: 'Write a short description...',
   },
-} satisfies Story;
+});
 
-export const with_error: Story = {
+/** Show field-level feedback beside the text that needs revision. */
+export const with_error = meta.story({
   args: {
     label: 'Comment',
     error: 'Comment is required.',
     placeholder: 'Leave a comment...',
   },
-} satisfies Story;
+});
 
-export const disabled: Story = {
+/** Show a field that is temporarily unavailable for editing. */
+export const disabled = meta.story({
   args: {
     label: 'Disabled textarea',
     disabled: true,
     value: 'This field is disabled',
   },
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Use parent state to count characters and validate the limit as someone types. */
+export const controlled = meta.story({
+  args: { label: 'Release notes' },
   render: function ControlledTextarea(args) {
     const [value, setValue] = useState('');
 
     return (
       <Textarea
         {...args}
-        label={args.label ?? 'Release notes'}
         value={value}
         onChange={(event) => setValue(event.target.value)}
         helperText={args.helperText ?? `${value.length}/280 characters`}
@@ -205,4 +207,4 @@ export const controlled: Story = {
       />
     );
   },
-} satisfies Story;
+});

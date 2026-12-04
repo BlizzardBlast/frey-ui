@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Stack, type StackProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type StackStoryProps = Pick<
   StackProps,
   'as' | 'direction' | 'align' | 'justify' | 'wrap' | 'gap'
 >;
 
-const meta: Meta<StackStoryProps> = {
+/** Space a linear group of items consistently along one axis. */
+const meta = preview.type<{ args: StackStoryProps }>().meta({
   component: Stack,
   parameters: {
     layout: 'centered',
@@ -97,10 +98,7 @@ const meta: Meta<StackStoryProps> = {
       },
     },
   },
-} satisfies Meta<StackStoryProps>;
-
-export default meta;
-type Story = StoryObj<StackStoryProps>;
+});
 
 const panelStyle: React.CSSProperties = {
   padding: '0.625rem 0.75rem',
@@ -109,29 +107,34 @@ const panelStyle: React.CSSProperties = {
   backgroundColor: 'var(--frey-color-surface-subtle)',
 };
 
-export const vertical: Story = {
+/** Keep settings sections evenly spaced in a column. */
+export const vertical = meta.story({
   args: {
     gap: '3',
   },
-  render: (args) => (
-    <Stack {...args} style={{ minWidth: 280 }}>
+  render: ({ as, direction, align, justify, wrap, gap }) => (
+    <Stack
+      {...{ as, direction, align, justify, wrap, gap }}
+      style={{ minWidth: 280 }}
+    >
       <div style={panelStyle}>Profile</div>
       <div style={panelStyle}>Notifications</div>
       <div style={panelStyle}>Security</div>
     </Stack>
   ),
-} satisfies Story;
+});
 
-export const horizontal: Story = {
+/** Space neighboring items in a horizontal row. */
+export const horizontal = meta.story({
   args: {
     direction: 'horizontal',
     gap: '2',
   },
-  render: (args) => (
-    <Stack {...args}>
+  render: ({ as, direction, align, justify, wrap, gap }) => (
+    <Stack {...{ as, direction, align, justify, wrap, gap }}>
       <div style={panelStyle}>Monthly</div>
       <div style={panelStyle}>Quarterly</div>
       <div style={panelStyle}>Yearly</div>
     </Stack>
   ),
-} satisfies Story;
+});

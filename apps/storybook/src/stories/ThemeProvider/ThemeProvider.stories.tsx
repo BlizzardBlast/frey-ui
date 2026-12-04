@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Card, ThemeProvider, type ThemeProviderProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 function ThemePreview() {
   return (
@@ -23,8 +23,10 @@ type ThemeProviderStoryProps = Pick<
   'children' | 'theme' | 'highContrast' | 'id' | 'className' | 'style'
 >;
 
-const meta: Meta<ThemeProviderStoryProps> = {
+/** Apply shared theme tokens to all components in a subtree. */
+const meta = preview.type<{ args: ThemeProviderStoryProps }>().meta({
   component: ThemeProvider,
+  args: { children: null },
   parameters: {
     layout: 'centered',
   },
@@ -110,13 +112,10 @@ const meta: Meta<ThemeProviderStoryProps> = {
       },
     },
   },
-} satisfies Meta<ThemeProviderStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<ThemeProviderStoryProps>;
-
-export const light_theme: Story = {
+/** Use the light palette when the application selects a fixed appearance. */
+export const light_theme = meta.story({
   args: {
     theme: 'light',
     highContrast: false,
@@ -126,9 +125,10 @@ export const light_theme: Story = {
       <ThemePreview />
     </ThemeProvider>
   ),
-} satisfies Story;
+});
 
-export const dark_theme: Story = {
+/** Use the dark palette when the person explicitly chooses it. */
+export const dark_theme = meta.story({
   args: {
     theme: 'dark',
     highContrast: false,
@@ -138,9 +138,10 @@ export const dark_theme: Story = {
       <ThemePreview />
     </ThemeProvider>
   ),
-} satisfies Story;
+});
 
-export const system_theme: Story = {
+/** Follow the operating-system appearance preference. */
+export const system_theme = meta.story({
   args: {
     theme: 'system',
     highContrast: false,
@@ -150,9 +151,10 @@ export const system_theme: Story = {
       <ThemePreview />
     </ThemeProvider>
   ),
-} satisfies Story;
+});
 
-export const high_contrast: Story = {
+/** Apply high-contrast tokens where additional visual distinction is needed. */
+export const high_contrast = meta.story({
   args: {
     theme: 'light',
     highContrast: true,
@@ -162,4 +164,4 @@ export const high_contrast: Story = {
       <ThemePreview />
     </ThemeProvider>
   ),
-} satisfies Story;
+});

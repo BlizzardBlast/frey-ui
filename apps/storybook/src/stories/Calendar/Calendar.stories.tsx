@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Calendar,
   type CalendarProps,
@@ -7,8 +6,9 @@ import {
 } from 'frey-ui';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
-const meta: Meta<CalendarProps> = {
+const meta = preview.type<{ args: CalendarProps }>().meta({
   component: Calendar,
   parameters: {
     layout: 'centered',
@@ -188,12 +188,10 @@ const meta: Meta<CalendarProps> = {
       },
     },
   },
-} satisfies Meta<CalendarProps>;
+});
 
-export default meta;
-type Story = StoryObj<CalendarProps>;
-
-export const basic: Story = {
+/** Let someone select a single appointment date while storing an ISO value. */
+export const basic = meta.story({
   args: {
     label: 'Appointment date',
     defaultValue: '2024-03-20',
@@ -209,9 +207,10 @@ export const basic: Story = {
       canvas.getByRole('button', { name: 'March 21, 2024' }).closest('td')
     ).toHaveAttribute('aria-selected', 'true');
   },
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep a calendar selection synchronized with form state or a server payload. */
+export const controlled = meta.story({
   args: {
     label: 'Settlement date',
     defaultValue: '2024-03-20',
@@ -243,9 +242,10 @@ export const controlled: Story = {
     await expect(canvas.getByText('Selected ISO: 2024-03-22')).toBeVisible();
     await expect(args.onValueChange).toHaveBeenCalledWith('2024-03-22');
   },
-} satisfies Story;
+});
 
-export const calendar_systems: Story = {
+/** Compare how supported calendar systems present the same underlying date. */
+export const calendar_systems = meta.story({
   render: () => (
     <div
       style={{
@@ -299,9 +299,10 @@ export const calendar_systems: Story = {
     </div>
   ),
   parameters: { layout: 'fullscreen' },
-} satisfies Story;
+});
 
-export const localized_digits_and_rtl: Story = {
+/** Display a date using Persian digits and right-to-left navigation. */
+export const localized_digits_and_rtl = meta.story({
   args: {
     label: 'Persian appointment date',
     value: '2024-03-20',
@@ -310,9 +311,10 @@ export const localized_digits_and_rtl: Story = {
     locale: 'fa-IR',
     firstDayOfWeek: 'sat',
   },
-} satisfies Story;
+});
 
-export const constraints: Story = {
+/** Keep unavailable dates visible so people can see gaps in availability. */
+export const constraints = meta.story({
   args: {
     label: 'Available date',
     defaultValue: '2024-03-20',
@@ -334,9 +336,10 @@ export const constraints: Story = {
     );
     await expect(args.onValueChange).toHaveBeenCalledWith('2024-03-22');
   },
-} satisfies Story;
+});
 
-export const states: Story = {
+/** Compare calendar states for dates that can be viewed but cannot be selected. */
+export const states = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <Calendar
@@ -353,9 +356,10 @@ export const states: Story = {
       />
     </div>
   ),
-} satisfies Story;
+});
 
-export const themes: Story = {
+/** Review date-grid contrast against light and dark surfaces. */
+export const themes = meta.story({
   render: () => (
     <div
       style={{
@@ -386,9 +390,11 @@ export const themes: Story = {
     </div>
   ),
   parameters: { layout: 'fullscreen' },
-} satisfies Story;
+});
 
-export const focus_geometry: Story = {
+/** Check focus placement when the calendar is used without a pointer. */
+export const focus_geometry = meta.story({
+  tags: ['!manifest'],
   render: () => (
     <div
       style={{
@@ -433,9 +439,10 @@ export const focus_geometry: Story = {
 
     await expect(selected).toHaveFocus();
   },
-} satisfies Story;
+});
 
-export const iso_boundaries: Story = {
+/** Review calendars at the earliest and latest supported ISO dates. */
+export const iso_boundaries = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <Calendar
@@ -450,9 +457,11 @@ export const iso_boundaries: Story = {
       />
     </div>
   ),
-} satisfies Story;
+});
 
-export const browser_proof: Story = {
+/** Exercise selection, disabled dates, and keyboard navigation together in Chromium. */
+export const browser_proof = meta.story({
+  tags: ['!manifest'],
   args: {
     label: 'Browser proof calendar',
     defaultValue: '2024-03-20',
@@ -486,4 +495,4 @@ export const browser_proof: Story = {
     await expect(canvas.getByText('Browser ISO: 2024-03-21')).toBeVisible();
     await expect(args.onValueChange).toHaveBeenCalledWith('2024-03-21');
   },
-} satisfies Story;
+});

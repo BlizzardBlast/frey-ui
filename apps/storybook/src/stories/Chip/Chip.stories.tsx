@@ -1,9 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ChipElement, Variant } from 'frey-ui';
-
 import { Chip } from 'frey-ui';
 import type React from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type ChipStoryProps = {
   label: string;
@@ -13,7 +12,8 @@ type ChipStoryProps = {
   onClick?: React.MouseEventHandler<HTMLElement>;
 };
 
-const meta: Meta<ChipStoryProps> = {
+/** Display a compact label or offer a short action or link in a dense layout. */
+const meta = preview.type<{ args: ChipStoryProps }>().meta({
   component: Chip,
   parameters: {
     layout: 'centered',
@@ -90,12 +90,10 @@ const meta: Meta<ChipStoryProps> = {
       options: ['default', 'outlined'],
     },
   },
-} satisfies Meta<ChipStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<ChipStoryProps>;
-
-export const basic_chip: Story = {
+/** Compare the visual treatments for a static label. */
+export const basic_chip = meta.story({
   args: {
     label: 'Chip',
     onClick: undefined,
@@ -106,9 +104,10 @@ export const basic_chip: Story = {
       <Chip {...args} variant={'outlined'} />
     </div>
   ),
-} satisfies Story;
+});
 
-export const clickable_chip: Story = {
+/** Offer a compact button inside a row of tags or actions. */
+export const clickable_chip = meta.story({
   args: {
     label: 'Chip',
     onClick: fn(),
@@ -120,9 +119,18 @@ export const clickable_chip: Story = {
       <Chip {...args} variant={'outlined'} />
     </div>
   ),
-} satisfies Story;
+  play: async ({ canvas, args, userEvent }) => {
+    const chips = canvas.getAllByRole('button', { name: 'Chip' });
+    await expect(chips).toHaveLength(2);
+    for (const chip of chips) {
+      await userEvent.click(chip);
+    }
+    await expect(args.onClick).toHaveBeenCalledTimes(2);
+  },
+});
 
-export const link_chip: Story = {
+/** Use a native link for a chip that navigates to more information. */
+export const link_chip = meta.story({
   args: {
     label: 'Read docs',
     as: 'a',
@@ -130,9 +138,10 @@ export const link_chip: Story = {
     variant: 'outlined',
   },
   render: (args) => <Chip {...args} />,
-} satisfies Story;
+});
 
-export const interactive_flow: Story = {
+/** Verify that activating a chip invokes its action once. */
+export const interactive_flow = meta.story({
   args: {
     label: 'Click me',
     onClick: fn(),
@@ -146,9 +155,10 @@ export const interactive_flow: Story = {
 
     expect(args.onClick).toHaveBeenCalledTimes(1);
   },
-} satisfies Story;
+});
 
-export const keyboard_navigation: Story = {
+/** Verify keyboard activation for a chip rendered as a non-native element. */
+export const keyboard_navigation = meta.story({
   args: {
     label: 'Keyboard chip',
     as: 'div',
@@ -166,4 +176,4 @@ export const keyboard_navigation: Story = {
 
     expect(args.onClick).toHaveBeenCalledTimes(1);
   },
-} satisfies Story;
+});

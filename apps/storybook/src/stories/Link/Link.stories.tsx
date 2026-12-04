@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Link, type LinkProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type LinkStoryProps = Pick<
   LinkProps,
   'href' | 'children' | 'color' | 'underline' | 'target'
 >;
 
-const meta: Meta<LinkStoryProps> = {
+/** Navigate to another location using a semantic anchor with design-system styling. */
+const meta = preview.type<{ args: LinkStoryProps }>().meta({
   component: Link,
   parameters: {
     layout: 'centered',
@@ -85,21 +86,20 @@ const meta: Meta<LinkStoryProps> = {
       },
     },
   },
-} satisfies Meta<LinkStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<LinkStoryProps>;
-
-export const basic: Story = {
+/** Use an inline link when the destination is part of surrounding text. */
+export const basic = meta.story({
   args: {
     href: 'https://blizzardblast.github.io/frey-ui',
     children: 'Read documentation',
     color: 'primary',
     underline: 'hover',
   },
-} satisfies Story;
+});
 
-export const color_variants: Story = {
+/** Choose a link tone that stays legible against the surrounding content. */
+export const color_variants = meta.story({
   render: () => (
     <div className='flex flex-col gap-3'>
       <Link href='#' color='primary'>
@@ -119,12 +119,13 @@ export const color_variants: Story = {
       </Link>
     </div>
   ),
-} satisfies Story;
+});
 
-export const target_blank: Story = {
+/** Open a separate browsing context when readers need to keep the current page available. */
+export const target_blank = meta.story({
   args: {
     href: 'https://storybook.js.org',
     target: '_blank',
     children: 'Open Storybook in new tab',
   },
-} satisfies Story;
+});

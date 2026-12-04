@@ -29,15 +29,16 @@ catalog:
   "@commitlint/cli": 21.3.0
   "@commitlint/config-conventional": 21.3.0
   "@commitlint/types": 21.3.0
-  "@playwright/test": 1.62.1
+  "@playwright/test": 1.65.2
   "@rollup/plugin-commonjs": 29.0.3
   "@rollup/plugin-node-resolve": ^16.0.3
   "@rollup/plugin-typescript": ^12.3.0
-  "@storybook/addon-a11y": 10.6.10
-  "@storybook/addon-docs": 10.6.10
-  "@storybook/addon-mcp": ^0.7.0
-  "@storybook/addon-themes": ^10.6.10
-  "@storybook/react-vite": 10.6.10
+  "@storybook/addon-a11y": 11.0.1
+  "@storybook/addon-docs": 11.0.1
+  "@storybook/addon-mcp": 11.0.1
+  "@storybook/addon-themes": 11.0.1
+  "@storybook/addon-vitest": 11.0.1
+  "@storybook/react-vite": 11.0.1
   "@tailwindcss/vite": 4.3.5
   "@testing-library/jest-dom": ^8.0.0
   "@testing-library/react": ^16.3.3
@@ -46,15 +47,18 @@ catalog:
   "@types/node": 24.19.4
   "@types/react": 19.2.18
   "@types/react-dom": 19.2.4
-  "@vitejs/plugin-react": 6.0.5
+  "@vitejs/plugin-react": 6.3.1
+  "@vitest/browser": 5.1.2
+  "@vitest/browser-playwright": 5.1.2
   "@vitest/coverage-v8": 5.1.2
   "@vitest/ui": 5.1.2
-  chromatic: 18.1.0
+  chromatic: 18.15.6
   clsx: ^2.1.1
   husky: ^9.1.7
   jest-axe: ^11.0.0
   jsdom: 31.0.1
   magic-string: 1.1.0
+  playwright: 1.65.2
   postcss: 8.5.34
   postcss-modules: 9.0.1
   react: 19.2.8
@@ -64,10 +68,12 @@ catalog:
   rollup-plugin-dts: ^6.5.1
   rollup-plugin-peer-deps-external: ^2.2.4
   serve: ^14.2.5
-  storybook: 10.6.10
+  storybook: 11.0.1
   tailwindcss: 4.3.5
   tslib: ^2.8.1
   turbo: 2.11.13
   typescript: ^6.0.2
   vite: 8.4.1
   vitest: 5.1.2
+allowBuilds:
+  esbuild: true

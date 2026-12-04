@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { SwitchProps } from 'frey-ui';
 import { Switch } from 'frey-ui';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type SwitchStoryProps = Pick<
   SwitchProps,
@@ -15,7 +15,8 @@ type SwitchStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<SwitchStoryProps> = {
+/** Let people turn a setting on or off when the change takes effect immediately. */
+const meta = preview.type<{ args: SwitchStoryProps }>().meta({
   component: Switch,
   parameters: {
     layout: 'centered',
@@ -108,12 +109,10 @@ const meta: Meta<SwitchStoryProps> = {
       },
     },
   },
-} satisfies Meta<SwitchStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<SwitchStoryProps>;
-
-export const basic_switch: Story = {
+/** Toggle a setting that applies as soon as it changes. */
+export const basic_switch = meta.story({
   args: {
     label: 'Enable notifications',
   },
@@ -122,17 +121,19 @@ export const basic_switch: Story = {
       <Switch {...args} />
     </div>
   ),
-} satisfies Story;
+});
 
-export const hidden_label: Story = {
+/** Keep an accessible name when the surrounding UI already identifies the setting. */
+export const hidden_label = meta.story({
   args: {
     label: 'Toggle feature',
     hideLabel: true,
   },
   render: (args) => <Switch {...args} />,
-} satisfies Story;
+});
 
-export const sizes: Story = {
+/** Match the control size to the settings layout. */
+export const sizes = meta.story({
   render: () => (
     <div className='flex flex-col gap-4'>
       <Switch label='Small' size='sm' />
@@ -140,25 +141,27 @@ export const sizes: Story = {
       <Switch label='Large' size='lg' />
     </div>
   ),
-} satisfies Story;
+});
 
-export const disabled: Story = {
+/** Show a setting whose current value cannot be changed. */
+export const disabled = meta.story({
   render: () => (
     <div className='flex flex-col gap-4'>
       <Switch label='Disabled unchecked' disabled />
       <Switch label='Disabled checked' disabled defaultChecked />
     </div>
   ),
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep the setting synchronized with application state. */
+export const controlled = meta.story({
+  args: { label: 'Dark mode' },
   render: function ControlledSwitch(args) {
     const [checked, setChecked] = useState(false);
     return (
       <div className='flex flex-col gap-4 items-center'>
         <Switch
           {...args}
-          label={args.label ?? 'Dark mode'}
           checked={checked}
           onChange={(e) => setChecked(e.target.checked)}
         />
@@ -166,9 +169,10 @@ export const controlled: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const custom_colors: Story = {
+/** Use scoped tokens when a themed settings surface needs different switch colors. */
+export const custom_colors = meta.story({
   args: {
     label: 'Custom themed switch',
   },
@@ -184,9 +188,10 @@ export const custom_colors: Story = {
       }
     />
   ),
-} satisfies Story;
+});
 
-export const toggle_interaction: Story = {
+/** Verify that clicking the switch toggles its checked state. */
+export const toggle_interaction = meta.story({
   args: {
     label: 'Interactive switch',
   },
@@ -205,9 +210,10 @@ export const toggle_interaction: Story = {
 
     expect(toggle).not.toBeChecked();
   },
-} satisfies Story;
+});
 
-export const keyboard_toggle: Story = {
+/** Verify that the focused switch can be toggled with the keyboard. */
+export const keyboard_toggle = meta.story({
   args: {
     label: 'Keyboard switch',
   },
@@ -225,9 +231,10 @@ export const keyboard_toggle: Story = {
 
     expect(toggle).not.toBeChecked();
   },
-} satisfies Story;
+});
 
-export const disabled_interaction: Story = {
+/** Verify that a disabled switch cannot change state. */
+export const disabled_interaction = meta.story({
   args: {
     label: 'Disabled switch',
     disabled: true,
@@ -243,4 +250,4 @@ export const disabled_interaction: Story = {
 
     expect(toggle).not.toBeChecked();
   },
-} satisfies Story;
+});

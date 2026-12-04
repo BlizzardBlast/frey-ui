@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { RadioGroupProps } from 'frey-ui';
 import { RadioGroup } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type RadioGroupStoryProps = Pick<
   RadioGroupProps,
@@ -22,7 +22,8 @@ type RadioGroupStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<RadioGroupStoryProps> = {
+/** Let people select exactly one option from a visible set. */
+const meta = preview.type<{ args: RadioGroupStoryProps }>().meta({
   component: RadioGroup,
   parameters: {
     layout: 'centered',
@@ -218,11 +219,7 @@ const meta: Meta<RadioGroupStoryProps> = {
       },
     },
   },
-} satisfies Meta<RadioGroupStoryProps>;
-
-export default meta;
-
-type Story = StoryObj<RadioGroupStoryProps>;
+});
 
 const planOptions: RadioGroupProps['options'] = [
   {
@@ -242,15 +239,17 @@ const planOptions: RadioGroupProps['options'] = [
   },
 ];
 
-export const basic_radio_group: Story = {
+/** Present a small list of mutually exclusive plan choices. */
+export const basic_radio_group = meta.story({
   args: {
     label: 'Plan',
     options: planOptions,
     defaultValue: 'growth',
   },
-} satisfies Story;
+});
 
-export const horizontal: Story = {
+/** Fit a short list of options on one line when their labels are brief. */
+export const horizontal = meta.story({
   args: {
     label: 'Environment',
     orientation: 'horizontal',
@@ -260,9 +259,10 @@ export const horizontal: Story = {
       { label: 'Production', value: 'prod' },
     ],
   },
-} satisfies Story;
+});
 
-export const with_error: Story = {
+/** Explain why the group needs a selection before submission. */
+export const with_error = meta.story({
   args: {
     label: 'Billing cycle',
     options: [
@@ -271,18 +271,21 @@ export const with_error: Story = {
     ],
     error: 'Please choose a billing cycle.',
   },
-} satisfies Story;
+});
 
-export const disabled: Story = {
+/** Show the current choice when the options cannot be edited. */
+export const disabled = meta.story({
   args: {
     label: 'Readonly options',
     options: planOptions,
     defaultValue: 'starter',
     disabled: true,
   },
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep the selected option synchronized with parent state. */
+export const controlled = meta.story({
+  args: { label: 'Selected plan', options: planOptions },
   render: function ControlledRadioGroup(args) {
     const [value, setValue] = useState(args.defaultValue ?? 'starter');
     const resolvedValue = args.value ?? value;
@@ -305,7 +308,6 @@ export const controlled: Story = {
       <div style={{ display: 'grid', gap: 8 }}>
         <RadioGroup
           {...args}
-          label={args.label ?? 'Selected plan'}
           options={args.options ?? planOptions}
           value={resolvedValue}
           onChange={handleChange}
@@ -314,4 +316,4 @@ export const controlled: Story = {
       </div>
     );
   },
-} satisfies Story;
+});

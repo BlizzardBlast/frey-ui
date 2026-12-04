@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Accordion, type AccordionProps } from 'frey-ui';
 import { expect, userEvent } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type AccordionStoryProps = Pick<
   AccordionProps,
   'type' | 'value' | 'defaultValue' | 'onValueChange'
 >;
 
-const meta: Meta<AccordionStoryProps> = {
+/** Reveal related content on demand when readers only need one section at a time. */
+const meta = preview.type<{ args: AccordionStoryProps }>().meta({
   component: Accordion,
   parameters: {
     layout: 'padded',
@@ -66,13 +67,10 @@ const meta: Meta<AccordionStoryProps> = {
       },
     },
   },
-} satisfies Meta<AccordionStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<AccordionStoryProps>;
-
-export const basic: Story = {
+/** Group supporting details into expandable sections with one panel open at a time. */
+export const basic = meta.story({
   render: (args) => (
     <div style={{ width: 400 }}>
       <Accordion {...args}>
@@ -100,9 +98,10 @@ export const basic: Story = {
       </Accordion>
     </div>
   ),
-} satisfies Story;
+});
 
-export const multiple: Story = {
+/** Let readers compare details across panels by keeping several expanded. */
+export const multiple = meta.story({
   render: () => (
     <div style={{ width: 400 }}>
       <Accordion type='multiple' defaultValue={['item-1', 'item-2']}>
@@ -122,9 +121,10 @@ export const multiple: Story = {
       </Accordion>
     </div>
   ),
-} satisfies Story;
+});
 
-export const overflow_safe_content: Story = {
+/** Use visible overflow when expanded content has a focus ring or an overlay that extends past the panel. */
+export const overflow_safe_content = meta.story({
   render: () => (
     <div style={{ width: 400 }}>
       <Accordion>
@@ -174,4 +174,4 @@ export const overflow_safe_content: Story = {
 
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   },
-} satisfies Story;
+});

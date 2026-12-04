@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, DropdownMenu, type DropdownMenuProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type DropdownMenuStoryProps = Pick<
   DropdownMenuProps,
@@ -14,8 +14,10 @@ type DropdownMenuStoryProps = Pick<
   | 'closeOnOutsideClick'
 >;
 
-const meta: Meta<DropdownMenuStoryProps> = {
+/** Offer a compact menu of commands from a single trigger. */
+const meta = preview.type<{ args: DropdownMenuStoryProps }>().meta({
   component: DropdownMenu,
+  args: { children: null },
   parameters: {
     layout: 'centered',
   },
@@ -118,13 +120,10 @@ const meta: Meta<DropdownMenuStoryProps> = {
       },
     },
   },
-} satisfies Meta<DropdownMenuStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<DropdownMenuStoryProps>;
-
-export const basic_menu: Story = {
+/** Move secondary row actions into an Actions menu. */
+export const basic_menu = meta.story({
   render: (args) => (
     <DropdownMenu {...args}>
       <DropdownMenu.Trigger asChild>
@@ -151,9 +150,10 @@ export const basic_menu: Story = {
     closeOnEscape: true,
     closeOnOutsideClick: true,
   },
-} satisfies Story;
+});
 
-export const with_disabled_item: Story = {
+/** Keep unavailable commands discoverable while preventing selection. */
+export const with_disabled_item = meta.story({
   render: () => (
     <DropdownMenu>
       <DropdownMenu.Trigger asChild>
@@ -172,9 +172,10 @@ export const with_disabled_item: Story = {
       </DropdownMenu.Content>
     </DropdownMenu>
   ),
-} satisfies Story;
+});
 
-export const controlled_menu: Story = {
+/** Coordinate menu visibility with other controls or application state. */
+export const controlled_menu = meta.story({
   render: function ControlledDropdownStory(args) {
     const [open, setOpen] = useState(Boolean(args.defaultOpen));
     const [selection, setSelection] = useState<string | null>(null);
@@ -234,4 +235,4 @@ export const controlled_menu: Story = {
   args: {
     placement: 'bottom',
   },
-} satisfies Story;
+});

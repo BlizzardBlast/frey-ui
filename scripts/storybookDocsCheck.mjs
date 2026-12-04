@@ -369,6 +369,20 @@ function findMetaObject(sourceFile, ts) {
       if (ts.isObjectLiteralExpression(initializer)) {
         return initializer;
       }
+
+      if (
+        ts.isCallExpression(initializer) &&
+        ts.isPropertyAccessExpression(initializer.expression) &&
+        initializer.expression.name.text === 'meta'
+      ) {
+        const [argument] = initializer.arguments;
+        if (argument) {
+          const options = unwrapExpression(argument, ts);
+          if (ts.isObjectLiteralExpression(options)) {
+            return options;
+          }
+        }
+      }
     }
   }
 

@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CheckboxProps } from 'frey-ui';
 import { Checkbox } from 'frey-ui';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type CheckboxStoryProps = Pick<
   CheckboxProps,
@@ -15,7 +15,8 @@ type CheckboxStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<CheckboxStoryProps> = {
+/** Capture an independent yes-or-no choice in a form. */
+const meta = preview.type<{ args: CheckboxStoryProps }>().meta({
   component: Checkbox,
   parameters: {
     layout: 'centered',
@@ -107,18 +108,17 @@ const meta: Meta<CheckboxStoryProps> = {
       },
     },
   },
-} satisfies Meta<CheckboxStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<CheckboxStoryProps>;
-
-export const basic_checkbox: Story = {
+/** Let someone opt into a setting without selecting among other options. */
+export const basic_checkbox = meta.story({
   args: {
     label: 'Accept terms and conditions',
   },
-} satisfies Story;
+});
 
-export const sizes: Story = {
+/** Match the checkbox to the form's control density. */
+export const sizes = meta.story({
   render: () => (
     <div className='flex flex-col gap-4'>
       <Checkbox label='Small' size='sm' />
@@ -126,18 +126,20 @@ export const sizes: Story = {
       <Checkbox label='Large' size='lg' />
     </div>
   ),
-} satisfies Story;
+});
 
-export const disabled_checkbox: Story = {
+/** Show a choice that exists but cannot currently be changed. */
+export const disabled_checkbox = meta.story({
   render: () => (
     <div className='flex flex-col gap-4'>
       <Checkbox label='Disabled unchecked' disabled />
       <Checkbox label='Disabled checked' disabled defaultChecked />
     </div>
   ),
-} satisfies Story;
+});
 
-export const indeterminate: Story = {
+/** Represent partial selection when a parent checkbox summarizes child choices. */
+export const indeterminate = meta.story({
   render: function IndeterminateDemo() {
     const [items, setItems] = useState([
       { id: '1', checked: true },
@@ -181,9 +183,10 @@ export const indeterminate: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep selection synchronized with application state. */
+export const controlled = meta.story({
   render: function ControlledCheckbox() {
     const [checked, setChecked] = useState(false);
     return (
@@ -197,9 +200,10 @@ export const controlled: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const toggle_interaction: Story = {
+/** Verify that clicking the control updates its checked state. */
+export const toggle_interaction = meta.story({
   args: {
     label: 'Interactive checkbox',
   },
@@ -219,9 +223,10 @@ export const toggle_interaction: Story = {
 
     expect(checkbox).not.toBeChecked();
   },
-} satisfies Story;
+});
 
-export const disabled_interaction: Story = {
+/** Verify that clicking a disabled control leaves its state unchanged. */
+export const disabled_interaction = meta.story({
   args: {
     label: 'Disabled checkbox',
     disabled: true,
@@ -238,4 +243,4 @@ export const disabled_interaction: Story = {
 
     expect(checkbox).not.toBeChecked();
   },
-} satisfies Story;
+});

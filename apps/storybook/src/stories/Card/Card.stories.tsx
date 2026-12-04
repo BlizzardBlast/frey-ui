@@ -1,21 +1,19 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Card, TextInput } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type CardStoryProps = Record<never, never>;
 
-const meta: Meta<CardStoryProps> = {
+/** Group related information and actions into a distinct surface. */
+const meta = preview.type<{ args: CardStoryProps }>().meta({
   component: Card,
   parameters: {
     layout: 'centered',
   },
   argTypes: {},
-} satisfies Meta<CardStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<CardStoryProps>;
-
-export const basic: Story = {
+/** Use a card when a section needs a heading, body, and supporting actions. */
+export const basic = meta.story({
   render: () => (
     <Card style={{ width: 350 }}>
       <Card.Header>
@@ -35,9 +33,10 @@ export const basic: Story = {
       </Card.Footer>
     </Card>
   ),
-} satisfies Story;
+});
 
-export const content_only: Story = {
+/** Use only the content area when the surrounding page already provides the heading. */
+export const content_only = meta.story({
   render: () => (
     <Card style={{ width: 350 }}>
       <Card.Content>
@@ -47,4 +46,4 @@ export const content_only: Story = {
       </Card.Content>
     </Card>
   ),
-} satisfies Story;
+});

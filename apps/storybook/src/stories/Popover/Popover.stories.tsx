@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Popover, type PopoverProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type PopoverStoryProps = Pick<
   PopoverProps,
@@ -14,8 +14,10 @@ type PopoverStoryProps = Pick<
   | 'closeOnOutsideClick'
 >;
 
-const meta: Meta<PopoverStoryProps> = {
+/** Place contextual content next to a trigger without opening a modal dialog. */
+const meta = preview.type<{ args: PopoverStoryProps }>().meta({
   component: Popover,
+  args: { children: null },
   parameters: {
     layout: 'centered',
   },
@@ -118,13 +120,10 @@ const meta: Meta<PopoverStoryProps> = {
       },
     },
   },
-} satisfies Meta<PopoverStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<PopoverStoryProps>;
-
-export const basic_popover: Story = {
+/** Show quick help or controls next to their entry point. */
+export const basic_popover = meta.story({
   render: (args) => (
     <Popover {...args}>
       <Popover.Trigger asChild>
@@ -145,9 +144,10 @@ export const basic_popover: Story = {
     closeOnEscape: true,
     closeOnOutsideClick: true,
   },
-} satisfies Story;
+});
 
-export const placement_variants: Story = {
+/** Compare placements to see how the popup fits near its trigger. */
+export const placement_variants = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: 10 }}>
       {(['top', 'right', 'bottom', 'left'] as const).map((placement) => (
@@ -162,9 +162,10 @@ export const placement_variants: Story = {
       ))}
     </div>
   ),
-} satisfies Story;
+});
 
-export const controlled_popover: Story = {
+/** Synchronize popup visibility with state or an external control. */
+export const controlled_popover = meta.story({
   render: function ControlledPopoverStory(args) {
     const [open, setOpen] = useState(Boolean(args.defaultOpen));
 
@@ -206,9 +207,10 @@ export const controlled_popover: Story = {
   args: {
     placement: 'bottom',
   },
-} satisfies Story;
+});
 
-export const nested_overlays: Story = {
+/** Keep the parent overlay active while an action opens a child overlay. */
+export const nested_overlays = meta.story({
   render: () => (
     <Popover>
       <Popover.Trigger asChild>
@@ -229,4 +231,4 @@ export const nested_overlays: Story = {
       </Popover.Content>
     </Popover>
   ),
-} satisfies Story;
+});

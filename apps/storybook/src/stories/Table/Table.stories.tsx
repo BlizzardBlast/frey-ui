@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Badge, Table, type TableProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type TableStoryProps = Pick<
   TableProps,
   'containerClassName' | 'containerStyle'
 >;
 
-const meta: Meta<TableStoryProps> = {
+/** Present related records with aligned columns and meaningful row and column headers. */
+const meta = preview.type<{ args: TableStoryProps }>().meta({
   component: Table,
   parameters: {
     layout: 'centered',
@@ -38,12 +39,10 @@ const meta: Meta<TableStoryProps> = {
       },
     },
   },
-} satisfies Meta<TableStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<TableStoryProps>;
-
-export const basic: Story = {
+/** Display records whose fields benefit from side-by-side comparison. */
+export const basic = meta.story({
   args: {
     containerStyle: { width: 680 },
   },
@@ -79,9 +78,10 @@ export const basic: Story = {
       </Table.Body>
     </Table>
   ),
-} satisfies Story;
+});
 
-export const with_footer: Story = {
+/** Place totals or a summary in a semantic footer below the records. */
+export const with_footer = meta.story({
   args: {
     containerStyle: { width: 720 },
   },
@@ -115,4 +115,4 @@ export const with_footer: Story = {
       </Table.Footer>
     </Table>
   ),
-} satisfies Story;
+});
