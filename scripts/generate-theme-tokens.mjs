@@ -113,6 +113,29 @@ function contrastingText(background) {
     : white;
 }
 
+function contrastSafeColor(color, target, surfaces) {
+  for (let step = 0; step <= 100; step += 1) {
+    const candidate = mix(color, target, step / 100);
+    if (surfaces.every((surface) => contrastRatio(candidate, surface) >= 4.5)) {
+      return candidate;
+    }
+  }
+  return target;
+}
+
+function accessibleText(color, surface, tint) {
+  return contrastSafeColor(color, contrastingText(surface), [surface, tint]);
+}
+
+function buttonColors(background, hover, secondary, secondaryHover, surface) {
+  const text = contrastingText(background);
+  return {
+    text,
+    hover: contrastSafeColor(hover, background, [text]),
+    secondaryText: accessibleText(secondary, surface, secondaryHover),
+  };
+}
+
 function contrastSafeSelection(background, surface) {
   const target = relativeLuminance(surface) < 0.5 ? '#ffffff' : '#000000';
 
@@ -166,7 +189,6 @@ function statusTokens(color) {
     base: color,
     lightBackground: lighten(color, 0.9),
     lightBorder: lighten(color, 0.65),
-    darkForeground: lighten(color, 0.2),
     darkBackground: darken(color, 0.78),
     darkBorder: darken(color, 0.5),
     highContrastLight: darken(color, 0.22),
@@ -174,20 +196,68 @@ function statusTokens(color) {
   };
 }
 
+function statusDeclarations(statuses, surface, mode) {
+  const dark = mode === 'dark' || mode === 'highContrastDark';
+  return Object.entries(statuses)
+    .map(([name, status]) => {
+      const tint = dark ? status.darkBackground : status.lightBackground;
+      const border = dark ? status.darkBorder : status.lightBorder;
+      const fill = status[mode] ?? status.base;
+      return `  --frey-color-${name}: ${fill};
+  --frey-color-${name}-bg: ${tint};
+  --frey-color-${name}-border: ${border};
+  --frey-color-${name}-text: ${accessibleText(fill, surface, tint)};
+  --frey-color-on-${name}: ${contrastingText(fill)};`;
+    })
+    .join('\n');
+}
+
 function buildCss(colors) {
   const primary = colors.primary;
   const neutral = colors.neutral;
 
-  const success = statusTokens(colors.success);
-  const warning = statusTokens(colors.warning);
-  const error = statusTokens(colors.error);
-  const info = statusTokens(colors.info);
+  const statuses = {
+    success: statusTokens(colors.success),
+    warning: statusTokens(colors.warning),
+    error: statusTokens(colors.error),
+    info: statusTokens(colors.info),
+  };
 
   const lightPrimaryHover = darken(primary, 0.14);
   const lightPrimarySoft = lighten(primary, 0.88);
   const darkPrimary = lighten(primary, 0.08);
   const darkPrimaryHover = lighten(primary, 0.18);
   const darkPrimarySoft = darken(primary, 0.55);
+  const highContrastLightPrimary = darken(primary, 0.2);
+  const highContrastDarkPrimary = lighten(primary, 0.24);
+  const lightButton = buttonColors(
+    primary,
+    lightPrimaryHover,
+    primary,
+    lightPrimarySoft,
+    '#ffffff'
+  );
+  const darkButton = buttonColors(
+    darkPrimary,
+    darkPrimaryHover,
+    darkPrimary,
+    darkPrimarySoft,
+    '#1f2937'
+  );
+  const highContrastLightButton = buttonColors(
+    highContrastLightPrimary,
+    darken(primary, 0.34),
+    highContrastLightPrimary,
+    lightPrimarySoft,
+    '#ffffff'
+  );
+  const highContrastDarkButton = buttonColors(
+    highContrastDarkPrimary,
+    lighten(primary, 0.34),
+    highContrastDarkPrimary,
+    darkPrimarySoft,
+    '#000000'
+  );
   const lightSegmentedSelected = lightPrimaryHover;
   const darkSegmentedSelected = darkPrimaryHover;
   const highContrastLightSegmentedSelected = darken(primary, 0.34);
@@ -222,9 +292,10 @@ function buildCss(colors) {
   --frey-focus-ring: ${primary};
 
   --frey-button-primary-bg: ${primary};
-  --frey-button-primary-hover: ${lightPrimaryHover};
+  --frey-button-primary-hover: ${lightButton.hover};
+  --frey-button-primary-text: ${lightButton.text};
   --frey-button-secondary-border: ${primary};
-  --frey-button-secondary-text: ${primary};
+  --frey-button-secondary-text: ${lightButton.secondaryText};
   --frey-button-secondary-hover-bg: ${lightPrimarySoft};
   --frey-button-ghost-text: ${primary};
   --frey-button-ghost-hover-bg: ${lightPrimarySoft};
@@ -239,18 +310,7 @@ function buildCss(colors) {
   --frey-checkbox-checked-bg: ${primary};
   --frey-checkbox-checked-border: ${primary};
 
-  --frey-color-success: ${success.base};
-  --frey-color-success-bg: ${success.lightBackground};
-  --frey-color-success-border: ${success.lightBorder};
-  --frey-color-warning: ${warning.base};
-  --frey-color-warning-bg: ${warning.lightBackground};
-  --frey-color-warning-border: ${warning.lightBorder};
-  --frey-color-error: ${error.base};
-  --frey-color-error-bg: ${error.lightBackground};
-  --frey-color-error-border: ${error.lightBorder};
-  --frey-color-info: ${info.base};
-  --frey-color-info-bg: ${info.lightBackground};
-  --frey-color-info-border: ${info.lightBorder};
+${statusDeclarations(statuses, '#ffffff', 'light')}
 }
 
 .frey-theme-provider[data-frey-theme='dark'] {
@@ -265,9 +325,10 @@ function buildCss(colors) {
   --frey-focus-ring: ${darkPrimary};
 
   --frey-button-primary-bg: ${darkPrimary};
-  --frey-button-primary-hover: ${darkPrimaryHover};
+  --frey-button-primary-hover: ${darkButton.hover};
+  --frey-button-primary-text: ${darkButton.text};
   --frey-button-secondary-border: ${darkPrimary};
-  --frey-button-secondary-text: ${darkPrimary};
+  --frey-button-secondary-text: ${darkButton.secondaryText};
   --frey-button-secondary-hover-bg: ${darkPrimarySoft};
   --frey-button-ghost-text: ${darkPrimary};
   --frey-button-ghost-hover-bg: ${darkPrimarySoft};
@@ -282,25 +343,15 @@ function buildCss(colors) {
   --frey-checkbox-checked-bg: ${darkPrimary};
   --frey-checkbox-checked-border: ${darkPrimary};
 
-  --frey-color-success: ${success.base};
-  --frey-color-success-bg: ${success.darkBackground};
-  --frey-color-success-border: ${success.darkBorder};
-  --frey-color-warning: ${warning.base};
-  --frey-color-warning-bg: ${warning.darkBackground};
-  --frey-color-warning-border: ${warning.darkBorder};
-  --frey-color-error: ${error.base};
-  --frey-color-error-bg: ${error.darkBackground};
-  --frey-color-error-border: ${error.darkBorder};
-  --frey-color-info: ${info.base};
-  --frey-color-info-bg: ${info.darkBackground};
-  --frey-color-info-border: ${info.darkBorder};
+${statusDeclarations(statuses, '#1f2937', 'dark')}
 }
 
 .frey-theme-provider[data-frey-theme='light'][data-frey-high-contrast='true'] {
-  --frey-button-primary-bg: ${darken(primary, 0.2)};
-  --frey-button-primary-hover: ${darken(primary, 0.34)};
-  --frey-button-secondary-border: ${darken(primary, 0.2)};
-  --frey-button-secondary-text: ${darken(primary, 0.2)};
+  --frey-button-primary-bg: ${highContrastLightPrimary};
+  --frey-button-primary-hover: ${highContrastLightButton.hover};
+  --frey-button-primary-text: ${highContrastLightButton.text};
+  --frey-button-secondary-border: ${highContrastLightPrimary};
+  --frey-button-secondary-text: ${highContrastLightButton.secondaryText};
   --frey-button-ghost-text: ${darken(primary, 0.2)};
 
   --frey-segmented-control-selected-bg: ${highContrastLightSegmentedSelected};
@@ -310,17 +361,15 @@ function buildCss(colors) {
   --frey-calendar-selected-bg: ${highContrastLightCalendarSelected};
   --frey-calendar-selected-text: ${contrastingText(highContrastLightCalendarSelected)};
 
-  --frey-color-success: ${success.highContrastLight};
-  --frey-color-warning: ${warning.highContrastLight};
-  --frey-color-error: ${error.highContrastLight};
-  --frey-color-info: ${info.highContrastLight};
+${statusDeclarations(statuses, '#ffffff', 'highContrastLight')}
 }
 
 .frey-theme-provider[data-frey-theme='dark'][data-frey-high-contrast='true'] {
-  --frey-button-primary-bg: ${lighten(primary, 0.24)};
-  --frey-button-primary-hover: ${lighten(primary, 0.34)};
-  --frey-button-secondary-border: ${lighten(primary, 0.24)};
-  --frey-button-secondary-text: ${lighten(primary, 0.24)};
+  --frey-button-primary-bg: ${highContrastDarkPrimary};
+  --frey-button-primary-hover: ${highContrastDarkButton.hover};
+  --frey-button-primary-text: ${highContrastDarkButton.text};
+  --frey-button-secondary-border: ${highContrastDarkPrimary};
+  --frey-button-secondary-text: ${highContrastDarkButton.secondaryText};
   --frey-button-ghost-text: ${lighten(primary, 0.24)};
 
   --frey-segmented-control-selected-bg: ${highContrastDarkSegmentedSelected};
@@ -330,10 +379,7 @@ function buildCss(colors) {
   --frey-calendar-selected-bg: ${highContrastDarkCalendarSelected};
   --frey-calendar-selected-text: ${contrastingText(highContrastDarkCalendarSelected)};
 
-  --frey-color-success: ${success.highContrastDark};
-  --frey-color-warning: ${warning.highContrastDark};
-  --frey-color-error: ${error.highContrastDark};
-  --frey-color-info: ${info.highContrastDark};
+${statusDeclarations(statuses, '#000000', 'highContrastDark')}
 }
 `;
 }

@@ -61,6 +61,11 @@
   gap: 0.375rem;
 }
 
+.command_palette_group[hidden],
+.command_palette_item[hidden] {
+  display: none;
+}
+
 .command_palette_group_heading {
   margin: 0;
   padding: 0 0.375rem;

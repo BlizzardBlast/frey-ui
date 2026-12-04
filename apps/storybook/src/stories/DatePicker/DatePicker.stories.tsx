@@ -464,19 +464,22 @@ export const localized_digits_first_day_and_rtl = meta.story({
 
 /** Review the field and calendar against different theme surfaces. */
 export const themes = meta.story({
-  render: () => (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <ThemeProvider theme='light'>
-        <DatePicker label='Light date' value='2024-03-20' />
-      </ThemeProvider>
-      <ThemeProvider theme='dark'>
-        <DatePicker label='Dark date' value='2024-03-20' />
-      </ThemeProvider>
-      <ThemeProvider theme='dark' highContrast>
-        <DatePicker label='High contrast date' value='2024-03-20' />
-      </ThemeProvider>
-    </div>
-  ),
+  render: () => {
+    const surface = { backgroundColor: 'var(--frey-color-surface)' };
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <ThemeProvider theme='light' style={surface}>
+          <DatePicker label='Light date' value='2024-03-20' />
+        </ThemeProvider>
+        <ThemeProvider theme='dark' style={surface}>
+          <DatePicker label='Dark date' value='2024-03-20' />
+        </ThemeProvider>
+        <ThemeProvider theme='dark' highContrast style={surface}>
+          <DatePicker label='High contrast date' value='2024-03-20' />
+        </ThemeProvider>
+      </div>
+    );
+  },
 });
 
 /** Check calendar positioning in a narrow booking form. */

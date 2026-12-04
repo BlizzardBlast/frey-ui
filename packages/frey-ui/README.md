@@ -127,6 +127,11 @@ pnpm theme:tokens -- --primary "#0f62fe" --success "#198038" --warning "#f1c21b"
 
 Then load the generated CSS after `frey-ui/theme.css` in your application so your brand tokens override defaults.
 
+When writing status overrides by hand, pair `--frey-color-<status>-text` with the
+normal surface and the status tint. Use `--frey-color-on-<status>` for text on
+the solid status fill. Keep normal-size text at 4.5:1 or higher against its
+rendered background in every supported theme.
+
 ## Development Priorities
 
 - Current component, quality, packaging, accessibility, documentation, and release priorities are tracked in [`docs/development-priorities.md`](../../docs/development-priorities.md).

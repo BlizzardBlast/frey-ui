@@ -38,16 +38,20 @@
   --frey-palette-green-300: #86efac;
   --frey-palette-green-400: #4ade80;
   --frey-palette-green-600: #16a34a;
+  --frey-palette-green-700: #15803d;
+  --frey-palette-green-800: #166534;
 
   --frey-palette-yellow-50: #fffbeb;
   --frey-palette-yellow-300: #fcd34d;
   --frey-palette-yellow-400: #fbbf24;
   --frey-palette-yellow-600: #d97706;
+  --frey-palette-yellow-700: #b45309;
 
   --frey-palette-blue-50: #eff6ff;
   --frey-palette-blue-300: #93c5fd;
   --frey-palette-blue-400: #60a5fa;
   --frey-palette-blue-600: #2563eb;
+  --frey-palette-blue-800: #1e40af;
 
   /* Global Layout Tokens */
   --frey-space-0: 0;
@@ -120,15 +124,23 @@
 
   /* Feedback */
   --frey-color-error: var(--frey-palette-red-600);
+  --frey-color-error-text: var(--frey-palette-red-700);
+  --frey-color-on-error: var(--frey-palette-white);
   --frey-color-error-bg: var(--frey-palette-red-50);
   --frey-color-error-border: var(--frey-palette-red-300);
   --frey-color-success: var(--frey-palette-green-600);
+  --frey-color-success-text: var(--frey-palette-green-700);
+  --frey-color-on-success: var(--frey-palette-black);
   --frey-color-success-bg: var(--frey-palette-green-50);
   --frey-color-success-border: var(--frey-palette-green-300);
   --frey-color-warning: var(--frey-palette-yellow-600);
+  --frey-color-warning-text: var(--frey-palette-yellow-700);
+  --frey-color-on-warning: var(--frey-palette-black);
   --frey-color-warning-bg: var(--frey-palette-yellow-50);
   --frey-color-warning-border: var(--frey-palette-yellow-300);
   --frey-color-info: var(--frey-palette-blue-600);
+  --frey-color-info-text: var(--frey-color-info);
+  --frey-color-on-info: var(--frey-palette-white);
   --frey-color-info-bg: var(--frey-palette-blue-50);
   --frey-color-info-border: var(--frey-palette-blue-300);
 
@@ -171,10 +183,10 @@
 
   /* Button */
   --frey-button-primary-bg: var(--frey-palette-purple-500);
-  --frey-button-primary-hover: var(--frey-palette-purple-600);
-  --frey-button-primary-text: var(--frey-palette-white);
+  --frey-button-primary-hover: var(--frey-palette-purple-400);
+  --frey-button-primary-text: var(--frey-palette-black);
   --frey-button-secondary-border: var(--frey-palette-purple-500);
-  --frey-button-secondary-text: var(--frey-palette-purple-500);
+  --frey-button-secondary-text: var(--frey-palette-purple-400);
   --frey-button-secondary-hover-bg: #3b0764; /* deep purple bg */
   --frey-button-ghost-text: var(--frey-palette-purple-500);
   --frey-button-ghost-hover-bg: #3b0764;
@@ -193,15 +205,23 @@
 
   /* Feedback */
   --frey-color-error: var(--frey-palette-red-400);
+  --frey-color-error-text: var(--frey-color-error);
+  --frey-color-on-error: var(--frey-palette-black);
   --frey-color-error-bg: #450a0a;
   --frey-color-error-border: #991b1b;
   --frey-color-success: var(--frey-palette-green-400);
+  --frey-color-success-text: var(--frey-color-success);
+  --frey-color-on-success: var(--frey-palette-black);
   --frey-color-success-bg: #052e16;
   --frey-color-success-border: #166534;
   --frey-color-warning: var(--frey-palette-yellow-400);
+  --frey-color-warning-text: var(--frey-color-warning);
+  --frey-color-on-warning: var(--frey-palette-black);
   --frey-color-warning-bg: #451a03;
   --frey-color-warning-border: #92400e;
   --frey-color-info: var(--frey-palette-blue-400);
+  --frey-color-info-text: var(--frey-color-info);
+  --frey-color-on-info: var(--frey-palette-black);
   --frey-color-info-bg: #172554;
   --frey-color-info-border: #1e40af;
 
@@ -241,7 +261,12 @@
 
   --frey-color-error: var(--frey-palette-red-700);
   --frey-color-success: var(--frey-palette-green-800);
-  --frey-color-warning: #b45309; /* darker yellow/amber */
+  --frey-color-success-text: var(--frey-color-success);
+  --frey-color-on-success: var(--frey-palette-white);
+  --frey-color-warning: var(
+    --frey-palette-yellow-700
+  ); /* darker yellow/amber */
+  --frey-color-on-warning: var(--frey-palette-white);
   --frey-color-info: var(--frey-palette-blue-800);
 }
 

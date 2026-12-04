@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
@@ -247,7 +248,7 @@ describe('CommandPalette', () => {
 
     expect(input).toHaveAttribute('aria-haspopup', 'listbox');
 
-    const listbox = screen.getByRole('listbox');
+    const listbox = screen.getByRole('listbox', { name: 'Search commands' });
     expect(listbox).toHaveAttribute('id', input.getAttribute('aria-controls'));
 
     const billingOption = screen.getByRole('option', {
@@ -261,6 +262,7 @@ describe('CommandPalette', () => {
   it('keeps generated list id when a consumer passes a list id prop', () => {
     const listProps: HTMLAttributes<HTMLDivElement> = {
       id: 'custom-list-id',
+      'aria-label': 'Project commands',
     };
 
     render(
@@ -282,17 +284,102 @@ describe('CommandPalette', () => {
     const listId = input.getAttribute('aria-controls');
 
     expect(listId).toBeTruthy();
+    expect(
+      screen.getByRole('listbox', { name: 'Project commands' })
+    ).toHaveAttribute('id', listId);
     expect(document.getElementById(String(listId))).toBeInTheDocument();
     expect(document.getElementById('custom-list-id')).not.toBeInTheDocument();
   });
 
   it('has no accessibility violations when open', async () => {
     const { ui } = CommandPaletteFixture({ defaultOpen: true });
-    const { container } = render(ui);
+    render(ui);
 
-    const results = await axe(container);
+    const dialog = await screen.findByRole('dialog');
+    const list = within(dialog).getByRole('listbox');
+    const group = within(list).getByRole('group', { name: 'General' });
+    expect(
+      within(group).getByRole('option', { name: /open dashboard/i })
+    ).toBeVisible();
+    expect(await axe(dialog)).toHaveNoViolations();
+  });
 
-    expect(results).toHaveNoViolations();
+  it('announces no results and restores the same list on clearing the search', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+    const { ui } = CommandPaletteFixture({ defaultOpen: true, onSelect });
+    render(ui);
+
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getByRole('combobox');
+    const list = within(dialog).getByRole('listbox');
+    await user.type(input, 'rename-project');
+    expect(
+      within(list).getByRole('option', { name: 'Rename project' })
+    ).toBeDisabled();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await user.clear(input);
+    await user.type(input, 'unmatched');
+    expect(within(dialog).queryByRole('listbox')).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'No commands found.'
+    );
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+    expect(input).toHaveFocus();
+    expect(await axe(dialog)).toHaveNoViolations();
+
+    await user.clear(input);
+    expect(within(dialog).getByRole('listbox')).toBe(list);
+    expect(input).toHaveAttribute('aria-controls', list.id);
+    expect(within(dialog).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('preserves group labels and excludes consumer-hidden commands', async () => {
+    const palette = (hideGroup: boolean) => (
+      <CommandPalette defaultOpen>
+        <CommandPalette.Content>
+          <span id='project-group-label'>Project actions</span>
+          <CommandPalette.Input label='Search commands' />
+          <CommandPalette.List>
+            <CommandPalette.Group
+              heading='Project'
+              aria-labelledby='project-group-label'
+              hidden={hideGroup}
+            >
+              <CommandPalette.Item value='open-project'>
+                Open project
+              </CommandPalette.Item>
+            </CommandPalette.Group>
+            <CommandPalette.Item hidden value='hidden-project'>
+              Hidden project
+            </CommandPalette.Item>
+            <CommandPalette.Empty />
+          </CommandPalette.List>
+        </CommandPalette.Content>
+      </CommandPalette>
+    );
+    const { rerender } = render(palette(true));
+    const dialog = await screen.findByRole('dialog');
+    const content = within(dialog);
+    expect(content.getByRole('status')).toHaveTextContent('No commands found.');
+    expect(content.queryByRole('listbox')).not.toBeInTheDocument();
+
+    rerender(palette(false));
+    const group = await content.findByRole('group', {
+      name: 'Project actions',
+    });
+    const option = within(group).getByRole('option', { name: 'Open project' });
+    expect(content.getByRole('combobox')).toHaveAttribute(
+      'aria-activedescendant',
+      option.id
+    );
+    expect(content.getAllByRole('option')).toEqual([option]);
   });
 
   it('supports callback refs for input and items', () => {

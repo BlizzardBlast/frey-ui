@@ -13,6 +13,7 @@ type RegisteredCommandItem = {
   searchText: string;
   keywords: ReadonlyArray<string>;
   disabled: boolean;
+  hidden: boolean;
   groupId: string | null;
   onSelect?: (value: string) => void;
   element: HTMLButtonElement | null;
@@ -29,6 +30,7 @@ type CommandPaletteContextValue = {
   query: string;
   setQuery: (query: string) => void;
   activeItemId: string | null;
+  activeOptionId: string | null;
   hasVisibleItems: boolean;
   isItemVisible: (itemId: string) => boolean;
   isGroupVisible: (groupId: string) => boolean;
@@ -58,7 +60,10 @@ function useCommandPaletteContext() {
   return context;
 }
 
-const CommandPaletteGroupContext = createContext<string | null>(null);
+const CommandPaletteGroupContext = createContext<{
+  id: string;
+  hidden: boolean;
+} | null>(null);
 
 function normalizeQuery(value: string) {
   return value.trim().toLowerCase();
@@ -68,6 +73,9 @@ function matchesCommandItem(
   item: RegisteredCommandItem,
   normalizedQuery: string
 ) {
+  if (item.hidden) {
+    return false;
+  }
   if (!normalizedQuery) {
     return true;
   }
@@ -156,6 +164,10 @@ const CommandPaletteRoot: CommandPaletteRootComponent =
     }, [visibleItems]);
 
     const hasVisibleItems = visibleItems.length > 0;
+    const activeOptionId =
+      activeItemId && visibleEnabledItemIds.includes(activeItemId)
+        ? activeItemId
+        : null;
 
     const upsertItem = React.useCallback(
       (itemConfig: RegisteredCommandItemConfig) => {
@@ -300,6 +312,7 @@ const CommandPaletteRoot: CommandPaletteRootComponent =
         query,
         setQuery,
         activeItemId,
+        activeOptionId,
         hasVisibleItems,
         isItemVisible,
         isGroupVisible,
@@ -320,6 +333,7 @@ const CommandPaletteRoot: CommandPaletteRootComponent =
         listId,
         query,
         activeItemId,
+        activeOptionId,
         hasVisibleItems,
         isItemVisible,
         isGroupVisible,
@@ -441,12 +455,14 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
     query,
     setQuery,
     activeItemId,
-    isItemVisible,
+    activeOptionId,
+    hasVisibleItems,
     focusNextItem,
     focusPreviousItem,
     selectItem,
     inputRef,
   } = useCommandPaletteContext();
+  const isListboxVisible = open && hasVisibleItems;
 
   const handleRef = React.useCallback(
     (node: HTMLInputElement | null) => {
@@ -505,6 +521,7 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
   return (
     <div className={styles.command_palette_input_section}>
       <label
+        id={`${inputId}-label`}
         htmlFor={inputId}
         className={clsx(
           styles.command_palette_label,
@@ -522,10 +539,10 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
         autoComplete={autoComplete ?? 'off'}
         aria-autocomplete='list'
         aria-haspopup='listbox'
-        aria-controls={listId}
-        aria-expanded={open}
+        aria-controls={isListboxVisible ? listId : undefined}
+        aria-expanded={isListboxVisible}
         aria-activedescendant={
-          activeItemId && isItemVisible(activeItemId) ? activeItemId : undefined
+          isListboxVisible ? (activeOptionId ?? undefined) : undefined
         }
         className={clsx(styles.command_palette_input, className)}
         style={style}
@@ -552,14 +569,25 @@ const CommandPaletteList: CommandPaletteListComponent = React.forwardRef<
   HTMLDivElement,
   Readonly<CommandPaletteListProps>
 >(function CommandPaletteList({ className, ...props }, ref) {
-  const { listId } = useCommandPaletteContext();
+  const { inputId, listId, hasVisibleItems } = useCommandPaletteContext();
+  const listProps = hasVisibleItems
+    ? {
+        'aria-labelledby': props['aria-label'] ? undefined : `${inputId}-label`,
+        ...props,
+        role: 'listbox',
+      }
+    : {
+        ...props,
+        role: undefined,
+        'aria-label': undefined,
+        'aria-labelledby': undefined,
+      };
 
   return (
     <div
       ref={ref}
-      {...props}
+      {...listProps}
       id={listId}
-      role='listbox'
       className={clsx(styles.command_palette_list, className)}
     />
   );
@@ -578,26 +606,36 @@ const CommandPaletteGroup: CommandPaletteGroupComponent = React.forwardRef<
   HTMLDivElement,
   Readonly<CommandPaletteGroupProps>
 >(function CommandPaletteGroup(
-  { heading, className, children, ...props },
+  { heading, className, children, hidden = false, ...props },
   ref
 ) {
-  const { query, isGroupVisible } = useCommandPaletteContext();
+  const { isGroupVisible } = useCommandPaletteContext();
   const groupId = useId();
   const headingId = `${groupId}-heading`;
-  const isVisible = !query || isGroupVisible(groupId);
+  const isVisible = isGroupVisible(groupId);
+  const group = React.useMemo(
+    () => ({ id: groupId, hidden }),
+    [groupId, hidden]
+  );
 
   return (
-    <CommandPaletteGroupContext.Provider value={groupId}>
+    <CommandPaletteGroupContext.Provider value={group}>
+      {/* biome-ignore lint/a11y/useSemanticElements: An ARIA group owns listbox options. A fieldset groups form controls. */}
       <section
         ref={ref}
         aria-labelledby={headingId}
-        hidden={!isVisible}
         className={clsx(styles.command_palette_group, className)}
         {...props}
+        role='group'
+        hidden={hidden || !isVisible}
       >
-        <h3 id={headingId} className={styles.command_palette_group_heading}>
+        <span
+          id={headingId}
+          aria-hidden='true'
+          className={styles.command_palette_group_heading}
+        >
           {heading}
-        </h3>
+        </span>
         <div className={styles.command_palette_group_items}>{children}</div>
       </section>
     </CommandPaletteGroupContext.Provider>
@@ -631,6 +669,7 @@ const CommandPaletteItem: CommandPaletteItemComponent = React.forwardRef<
     searchText,
     keywords = [],
     disabled = false,
+    hidden = false,
     onSelect,
     onClick,
     onMouseEnter,
@@ -640,11 +679,13 @@ const CommandPaletteItem: CommandPaletteItemComponent = React.forwardRef<
   },
   ref
 ) {
-  const groupId = useContext(CommandPaletteGroupContext);
+  const group = useContext(CommandPaletteGroupContext);
+  const groupId = group?.id ?? null;
+  const isHidden = hidden || Boolean(group?.hidden);
   const generatedId = useId();
   const {
     idPrefix,
-    activeItemId,
+    activeOptionId,
     setActiveItemId,
     isItemVisible,
     selectItem,
@@ -664,6 +705,7 @@ const CommandPaletteItem: CommandPaletteItemComponent = React.forwardRef<
       keywords:
         keywordsSignature.length > 0 ? keywordsSignature.split('||') : [],
       disabled,
+      hidden: isHidden,
       groupId,
       onSelect,
     });
@@ -678,6 +720,7 @@ const CommandPaletteItem: CommandPaletteItemComponent = React.forwardRef<
     searchText,
     keywordsSignature,
     disabled,
+    isHidden,
     groupId,
     onSelect,
     upsertItem,
@@ -686,7 +729,7 @@ const CommandPaletteItem: CommandPaletteItemComponent = React.forwardRef<
   ]);
 
   const isVisible = isItemVisible(itemId);
-  const isActive = activeItemId === itemId;
+  const isActive = activeOptionId === itemId;
 
   const handleRef = React.useCallback(
     (node: HTMLButtonElement | null) => {

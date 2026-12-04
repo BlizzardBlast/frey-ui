@@ -852,6 +852,50 @@ test.describe('component stories', () => {
     }
   });
 
+  test('dark theme buttons maintain text contrast at rest and on hover', async ({
+    page,
+  }) => {
+    await gotoStory('stories-themeprovider--dark-theme', page);
+    for (const name of ['Save', 'Cancel']) {
+      const button = page.getByRole('button', { name, exact: true });
+      const textColor = await button.evaluate(
+        (element) => getComputedStyle(element).color
+      );
+      const restingBackground = await getRenderedPixel(button, 0.5, 0.18);
+      expect(
+        contrastRatio(textColor, restingBackground)
+      ).toBeGreaterThanOrEqual(4.5);
+
+      await button.hover();
+      await button.evaluate(async (element) => {
+        await Promise.all(
+          element.getAnimations().map((animation) => animation.finished)
+        );
+      });
+      const hoverBackground = await getRenderedPixel(button, 0.5, 0.18);
+      expect(hoverBackground).not.toBe(restingBackground);
+      expect(contrastRatio(textColor, hoverBackground)).toBeGreaterThanOrEqual(
+        4.5
+      );
+      await page.mouse.move(0, 0);
+    }
+  });
+
+  test('invalid upload instructions contrast with the rendered dropzone tint', async ({
+    page,
+  }) => {
+    await gotoStory('stories-fileupload--validation-error', page);
+    const description = page.getByText('PDF · up to 1 MB', { exact: true });
+    const dropzone = page
+      .locator("[data-invalid='true']")
+      .filter({ has: description });
+    const textColor = await description.evaluate(
+      (element) => getComputedStyle(element).color
+    );
+    const background = await getRenderedPixel(dropzone, 0.5, 0.12);
+    expect(contrastRatio(textColor, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('theme provider stories expose expected data attributes', async ({
     page,
   }) => {

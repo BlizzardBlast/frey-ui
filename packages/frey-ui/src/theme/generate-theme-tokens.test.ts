@@ -85,6 +85,79 @@ describe('generate-theme-tokens CLI', () => {
     expect(result.stdout).toContain('--frey-color-info: #0284c7;');
   });
 
+  it.each(['#000000', '#3366ff', '#858585', '#ffffff'])(
+    'keeps button and status text readable with brand primary %s',
+    (primary) => {
+      const result = runGenerator([
+        '--primary',
+        primary,
+        '--success',
+        '#b5f5a8',
+        '--warning',
+        '#ffcc00',
+        '--error',
+        '#591030',
+        '--info',
+        '#202020',
+      ]);
+      expect(result.status).toBe(0);
+      const themeBlocks = [
+        ...result.stdout.matchAll(
+          /data-frey-theme='(light|dark)'\](\[data-frey-high-contrast='true'\])? \{\n([^}]+)\}/g
+        ),
+      ];
+      expect(themeBlocks).toHaveLength(4);
+
+      const valuesByTheme = new Map<string, Record<string, string>>();
+      for (const [, appearance, highContrast, block] of themeBlocks) {
+        const values = Object.fromEntries(
+          [...block.matchAll(/(--frey-[\w-]+): (#[0-9a-f]{6});/g)].map(
+            ([, name, value]) => [name, value]
+          )
+        );
+        if (!highContrast) valuesByTheme.set(appearance, values);
+        const resolved = { ...valuesByTheme.get(appearance), ...values };
+        const surface =
+          appearance === 'light'
+            ? '#ffffff'
+            : highContrast
+              ? '#000000'
+              : '#1f2937';
+        const verifyPair = (foreground: string, background: string) => {
+          expect(
+            contrastRatio(foreground, background),
+            `${foreground} on ${background}`
+          ).toBeGreaterThanOrEqual(4.5);
+        };
+
+        verifyPair(
+          resolved['--frey-button-primary-text'],
+          resolved['--frey-button-primary-bg']
+        );
+        verifyPair(
+          resolved['--frey-button-primary-text'],
+          resolved['--frey-button-primary-hover']
+        );
+        verifyPair(resolved['--frey-button-secondary-text'], surface);
+        verifyPair(
+          resolved['--frey-button-secondary-text'],
+          resolved['--frey-button-secondary-hover-bg']
+        );
+        for (const tone of ['info', 'success', 'warning', 'error']) {
+          verifyPair(resolved[`--frey-color-${tone}-text`], surface);
+          verifyPair(
+            resolved[`--frey-color-${tone}-text`],
+            resolved[`--frey-color-${tone}-bg`]
+          );
+          verifyPair(
+            resolved[`--frey-color-on-${tone}`],
+            resolved[`--frey-color-${tone}`]
+          );
+        }
+      }
+    }
+  );
+
   it.each(['#000000', '#3366ff', '#ffffff'])(
     'emits contrast-safe segmented control tokens for %s',
     (primary) => {
