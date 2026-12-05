@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { DateFieldProps, DateValue } from 'frey-ui';
 import { DateField } from 'frey-ui';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
-const meta: Meta<DateFieldProps> = {
+const meta = preview.type<{ args: DateFieldProps }>().meta({
   component: DateField,
   parameters: {
     layout: 'centered',
@@ -213,12 +213,10 @@ const meta: Meta<DateFieldProps> = {
       },
     },
   },
-} satisfies Meta<DateFieldProps>;
+});
 
-export default meta;
-type Story = StoryObj<DateFieldProps>;
-
-export const basic: Story = {
+/** Accept typed dates while preserving the ISO value used by the application. */
+export const basic = meta.story({
   args: {
     label: 'Start date',
     defaultValue: '2024-03-20',
@@ -232,9 +230,10 @@ export const basic: Story = {
       ''
     );
   },
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep date entry synchronized with a form or parent component. */
+export const controlled = meta.story({
   args: {
     label: 'Settlement date',
     defaultValue: '2024-03-20',
@@ -265,9 +264,10 @@ export const controlled: Story = {
     await expect(canvas.getByText('ISO value: 2024-03-21')).toBeVisible();
     await expect(args.onValueChange).toHaveBeenCalledWith('2024-03-21');
   },
-} satisfies Story;
+});
 
-export const partial_entry_and_paste: Story = {
+/** Support whole-date paste and let people complete a partially entered date. */
+export const partial_entry_and_paste = meta.story({
   args: {
     label: 'Invoice date',
     defaultValue: '2024-03-20',
@@ -288,9 +288,10 @@ export const partial_entry_and_paste: Story = {
     await userEvent.paste('04/21/2025');
     await expect(args.onValueChange).toHaveBeenCalledWith('2025-04-21');
   },
-} satisfies Story;
+});
 
-export const calendar_systems: Story = {
+/** Compare date segment ordering across calendar systems. */
+export const calendar_systems = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <DateField label='Gregorian' value='2024-03-20' calendar='gregory' />
@@ -327,9 +328,10 @@ export const calendar_systems: Story = {
       />
     </div>
   ),
-} satisfies Story;
+});
 
-export const localized_digits_and_rtl: Story = {
+/** Accept locale-appropriate digits in a right-to-left field. */
+export const localized_digits_and_rtl = meta.story({
   args: {
     label: 'Persian date',
     calendar: 'persian',
@@ -361,9 +363,10 @@ export const localized_digits_and_rtl: Story = {
     await expect(canvas.getByText('Localized ISO: 2024-03-21')).toBeVisible();
     await expect(args.onValueChange).toHaveBeenCalledWith('2024-03-21');
   },
-} satisfies Story;
+});
 
-export const constraints_and_consumer_error: Story = {
+/** Show date bounds and a validation message supplied by the form. */
+export const constraints_and_consumer_error = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <DateField
@@ -381,9 +384,10 @@ export const constraints_and_consumer_error: Story = {
       />
     </div>
   ),
-} satisfies Story;
+});
 
-export const field_states_and_form_data: Story = {
+/** Check how field availability affects native form submission. */
+export const field_states_and_form_data = meta.story({
   render: function FieldStatesAndFormDataStory() {
     const [submittedValue, setSubmittedValue] = useState('Not submitted');
     return (
@@ -412,9 +416,11 @@ export const field_states_and_form_data: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Submit date' }));
     await expect(canvas.getByText('Submitted ISO: 2024-03-20')).toBeVisible();
   },
-} satisfies Story;
+});
 
-export const focus_geometry: Story = {
+/** Review keyboard focus around the individual date segments. */
+export const focus_geometry = meta.story({
+  tags: ['!manifest'],
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <DateField
@@ -448,9 +454,11 @@ export const focus_geometry: Story = {
       within(group).getByRole('spinbutton', { name: 'Month' })
     ).toHaveFocus();
   },
-} satisfies Story;
+});
 
-export const browser_proof: Story = {
+/** Exercise native form submission and controlled edits in Chromium. */
+export const browser_proof = meta.story({
+  tags: ['!manifest'],
   render: function BrowserProofStory() {
     const [value, setValue] = useState<DateValue | null>('2024-01-31');
     const [submittedValue, setSubmittedValue] = useState('Not submitted');
@@ -476,4 +484,4 @@ export const browser_proof: Story = {
       </form>
     );
   },
-} satisfies Story;
+});

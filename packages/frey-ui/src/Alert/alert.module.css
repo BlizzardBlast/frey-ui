@@ -11,25 +11,25 @@
 
 /* Variants */
 .alert-error {
-  color: var(--frey-color-error);
+  color: var(--frey-color-error-text, var(--frey-color-error));
   background-color: var(--frey-color-error-bg);
   border-color: var(--frey-color-error-border);
 }
 
 .alert-success {
-  color: var(--frey-color-success);
+  color: var(--frey-color-success-text, var(--frey-color-success));
   background-color: var(--frey-color-success-bg);
   border-color: var(--frey-color-success-border);
 }
 
 .alert-warning {
-  color: var(--frey-color-warning);
+  color: var(--frey-color-warning-text, var(--frey-color-warning));
   background-color: var(--frey-color-warning-bg);
   border-color: var(--frey-color-warning-border);
 }
 
 .alert-info {
-  color: var(--frey-color-info);
+  color: var(--frey-color-info-text, var(--frey-color-info));
   background-color: var(--frey-color-info-bg);
   border-color: var(--frey-color-info-border);
 }

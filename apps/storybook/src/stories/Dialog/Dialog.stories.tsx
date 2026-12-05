@@ -1,14 +1,16 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Dialog, type DialogProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type DialogStoryProps = Pick<
   DialogProps,
   'children' | 'open' | 'defaultOpen' | 'onOpenChange'
 >;
 
-const meta: Meta<DialogStoryProps> = {
+/** Put a focused task or confirmation in a modal that temporarily blocks the page behind it. */
+const meta = preview.type<{ args: DialogStoryProps }>().meta({
   component: Dialog,
+  args: { children: null },
   parameters: {
     layout: 'centered',
   },
@@ -62,13 +64,10 @@ const meta: Meta<DialogStoryProps> = {
       },
     },
   },
-} satisfies Meta<DialogStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<DialogStoryProps>;
-
-export const basic_dialog: Story = {
+/** Use a modal when an action needs a dedicated confirmation step. */
+export const basic_dialog = meta.story({
   args: {
     defaultOpen: false,
   },
@@ -91,9 +90,10 @@ export const basic_dialog: Story = {
       </Dialog>
     );
   },
-} satisfies Story;
+});
 
-export const with_description: Story = {
+/** Add a description when people need context to complete the modal task. */
+export const with_description = meta.story({
   args: {
     defaultOpen: false,
   },
@@ -117,9 +117,10 @@ export const with_description: Story = {
       </Dialog>
     );
   },
-} satisfies Story;
+});
 
-export const controlled_dialog: Story = {
+/** Let application state open or close a modal from more than one place. */
+export const controlled_dialog = meta.story({
   args: {
     defaultOpen: false,
   },
@@ -167,4 +168,4 @@ export const controlled_dialog: Story = {
       </div>
     );
   },
-} satisfies Story;
+});

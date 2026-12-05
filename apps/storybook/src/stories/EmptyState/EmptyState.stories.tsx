@@ -1,10 +1,11 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { EmptyStateProps } from 'frey-ui';
 import { Button, Card, CircleInfoIcon, EmptyState, FileIcon } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type EmptyStateStoryProps = Pick<EmptyStateProps, 'layout'>;
 
-const meta: Meta<EmptyStateStoryProps> = {
+/** Explain an empty view and offer a meaningful way forward when one exists. */
+const meta = preview.type<{ args: EmptyStateStoryProps }>().meta({
   component: EmptyState,
   parameters: {
     layout: 'centered',
@@ -31,13 +32,10 @@ const meta: Meta<EmptyStateStoryProps> = {
       },
     },
   },
-} satisfies Meta<EmptyStateStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<EmptyStateStoryProps>;
-
-export const first_use: Story = {
+/** Help someone get started when their workspace has no content yet. */
+export const first_use = meta.story({
   render: (args) => (
     <EmptyState {...args}>
       <EmptyState.Icon aria-hidden='true'>
@@ -53,9 +51,10 @@ export const first_use: Story = {
       </EmptyState.Actions>
     </EmptyState>
   ),
-} satisfies Story;
+});
 
-export const no_search_results: Story = {
+/** Help people recover from an empty search by offering a way to broaden it. */
+export const no_search_results = meta.story({
   render: () => (
     <EmptyState>
       <EmptyState.Icon aria-hidden='true'>
@@ -70,9 +69,10 @@ export const no_search_results: Story = {
       </EmptyState.Actions>
     </EmptyState>
   ),
-} satisfies Story;
+});
 
-export const empty_collection: Story = {
+/** Provide an action for creating content in an empty collection. */
+export const empty_collection = meta.story({
   render: () => (
     <div
       style={{
@@ -101,9 +101,10 @@ export const empty_collection: Story = {
       </EmptyState>
     </div>
   ),
-} satisfies Story;
+});
 
-export const compact_in_card: Story = {
+/** Keep the empty message inside the card whose contents are missing. */
+export const compact_in_card = meta.story({
   render: () => (
     <Card>
       <Card.Header>
@@ -124,9 +125,10 @@ export const compact_in_card: Story = {
       </Card.Content>
     </Card>
   ),
-} satisfies Story;
+});
 
-export const read_only: Story = {
+/** Explain why a view is empty when the person cannot add content. */
+export const read_only = meta.story({
   render: () => (
     <EmptyState>
       <EmptyState.Icon aria-hidden='true'>
@@ -138,9 +140,10 @@ export const read_only: Story = {
       </EmptyState.Description>
     </EmptyState>
   ),
-} satisfies Story;
+});
 
-export const long_localized_content: Story = {
+/** Check that a translated title and description fit a narrow layout. */
+export const long_localized_content = meta.story({
   render: () => (
     <EmptyState>
       <EmptyState.Title as='h2'>
@@ -156,4 +159,4 @@ export const long_localized_content: Story = {
       </EmptyState.Actions>
     </EmptyState>
   ),
-} satisfies Story;
+});

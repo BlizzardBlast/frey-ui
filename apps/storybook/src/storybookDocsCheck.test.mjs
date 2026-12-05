@@ -2,6 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { collectStoryDocsIssues } from '../../../scripts/storybookDocsCheck.mjs';
 
 describe('collectStoryDocsIssues', () => {
+  it('checks argTypes passed to a CSF 4 meta factory', () => {
+    const issues = collectStoryDocsIssues({
+      filePath: 'apps/storybook/src/stories/Badge/Badge.stories.tsx',
+      sourceText: `
+        import preview from '../../../.storybook/preview';
+
+        const meta = preview.type<{ args: BadgeProps }>().meta({
+          component: Badge,
+          argTypes: { tone: { control: 'select' } },
+        });
+      `,
+    });
+    expect(issues).toEqual([
+      "Incomplete argTypes entry 'tone': missing description.",
+      "Incomplete argTypes entry 'tone': missing table.type.summary.",
+      "Incomplete argTypes entry 'tone': missing table.defaultValue.summary.",
+    ]);
+  });
+
   it('reports a missing argTypes block', () => {
     const issues = collectStoryDocsIssues({
       filePath: 'apps/storybook/src/stories/Badge/Badge.stories.tsx',

@@ -33,6 +33,9 @@ jobs:
       - name: Run affected lint, type checking, and builds
         run: pnpm turbo run lint typecheck build --affected
 
+      - name: Install Chromium for Storybook tests
+        run: pnpm playwright:install --with-deps
+
       - name: Run affected non-library tests
         run: pnpm turbo run test --affected --filter=!frey-ui
 

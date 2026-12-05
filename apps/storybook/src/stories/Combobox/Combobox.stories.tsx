@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComboboxOption, ComboboxProps } from 'frey-ui';
 import { Combobox } from 'frey-ui';
 import { type ChangeEvent, useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 const options: ReadonlyArray<ComboboxOption> = [
   {
@@ -40,7 +40,8 @@ type ComboboxStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<ComboboxStoryProps> = {
+/** Help someone find one choice by filtering a list as they type. */
+const meta = preview.type<{ args: ComboboxStoryProps }>().meta({
   component: Combobox,
   parameters: {
     layout: 'centered',
@@ -224,21 +225,19 @@ const meta: Meta<ComboboxStoryProps> = {
       },
     },
   },
-} satisfies Meta<ComboboxStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<ComboboxStoryProps>;
-
-export const basic_combobox: Story = {
+/** Make a country list easier to scan by supporting typed search. */
+export const basic_combobox = meta.story({
   args: {
     label: 'Country',
     options,
     placeholder: 'Search country',
   },
-} satisfies Story;
+});
 
-export const with_helper_text: Story = {
+/** Explain how the selected timezone will be used before someone picks it. */
+export const with_helper_text = meta.story({
   args: {
     label: 'Timezone region',
     options: [
@@ -257,26 +256,30 @@ export const with_helper_text: Story = {
     ],
     helperText: 'Type to filter long option lists quickly.',
   },
-} satisfies Story;
+});
 
-export const with_error: Story = {
+/** Show why a typed value needs correction before submission. */
+export const with_error = meta.story({
   args: {
     label: 'Country',
     options,
     error: 'Please choose a valid country.',
   },
-} satisfies Story;
+});
 
-export const disabled: Story = {
+/** Keep an existing choice visible while editing is unavailable. */
+export const disabled = meta.story({
   args: {
     label: 'Country',
     options,
     value: 'Indonesia',
     disabled: true,
   },
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep the input value synchronized with the state that owns it. */
+export const controlled = meta.story({
+  args: { label: 'Country', options },
   render: function ControlledCombobox(args) {
     const [value, setValue] = useState(args.defaultValue ?? 'Indonesia');
     const resolvedOptions = args.options ?? options;
@@ -300,7 +303,6 @@ export const controlled: Story = {
       <div style={{ display: 'grid', gap: 8 }}>
         <Combobox
           {...args}
-          label={args.label ?? 'Country'}
           options={resolvedOptions}
           value={resolvedValue}
           onChange={handleChange}
@@ -309,13 +311,14 @@ export const controlled: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const custom_empty_state: Story = {
+/** Explain what an empty result means in the context of the current search. */
+export const custom_empty_state = meta.story({
   args: {
     label: 'Country',
     options,
     placeholder: 'Type a country name',
     noResultsText: 'No countries match your search.',
   },
-} satisfies Story;
+});

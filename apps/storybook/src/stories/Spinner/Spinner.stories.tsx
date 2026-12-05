@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Spinner, type SpinnerProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type SpinnerStoryProps = Pick<
   SpinnerProps,
   'size' | 'label' | 'className' | 'style'
 >;
 
-const meta: Meta<SpinnerStoryProps> = {
+/** Indicate activity when progress cannot be expressed as a percentage. */
+const meta = preview.type<{ args: SpinnerStoryProps }>().meta({
   component: Spinner,
   parameters: {
     layout: 'centered',
@@ -63,20 +64,18 @@ const meta: Meta<SpinnerStoryProps> = {
       },
     },
   },
-} satisfies Meta<SpinnerStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<SpinnerStoryProps>;
-
-export const basic_spinner: Story = {
+/** Show activity while a short operation completes. */
+export const basic_spinner = meta.story({
   args: {
     size: 'md',
     label: 'Loading data',
   },
-} satisfies Story;
+});
 
-export const size_variants: Story = {
+/** Choose a spinner size that fits its control or container. */
+export const size_variants = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
       <Spinner size='sm' label='Small loading spinner' />
@@ -85,4 +84,4 @@ export const size_variants: Story = {
       <Spinner size={28} label='Custom loading spinner' />
     </div>
   ),
-} satisfies Story;
+});

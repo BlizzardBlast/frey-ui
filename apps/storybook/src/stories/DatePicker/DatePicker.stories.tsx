@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   DatePicker,
   type DatePickerProps,
@@ -7,8 +6,9 @@ import {
 } from 'frey-ui';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
-const meta: Meta<DatePickerProps> = {
+const meta = preview.type<{ args: DatePickerProps }>().meta({
   component: DatePicker,
   parameters: {
     layout: 'centered',
@@ -298,12 +298,10 @@ const meta: Meta<DatePickerProps> = {
       },
     },
   },
-} satisfies Meta<DatePickerProps>;
+});
 
-export default meta;
-type Story = StoryObj<DatePickerProps>;
-
-export const basic_selection_and_clearing: Story = {
+/** Offer both calendar selection and a way to clear an optional date. */
+export const basic_selection_and_clearing = meta.story({
   args: {
     label: 'Appointment date',
     defaultValue: '2024-03-20',
@@ -323,9 +321,10 @@ export const basic_selection_and_clearing: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Clear date' }));
     await expect(args.onValueChange).toHaveBeenCalledWith(null);
   },
-} satisfies Story;
+});
 
-export const controlled_segmented_entry: Story = {
+/** Keep typed segments and a parent-owned date in sync. */
+export const controlled_segmented_entry = meta.story({
   args: {
     label: 'Settlement date',
     defaultValue: '2024-03-20',
@@ -357,9 +356,10 @@ export const controlled_segmented_entry: Story = {
     await expect(canvas.getByText('Controlled ISO: 2024-03-21')).toBeVisible();
     await expect(args.onValueChange).toHaveBeenCalledWith('2024-03-21');
   },
-} satisfies Story;
+});
 
-export const constraints_and_consumer_error: Story = {
+/** Apply date bounds and show errors from the parent form. */
+export const constraints_and_consumer_error = meta.story({
   args: {
     label: 'Booking date',
     defaultValue: '2024-03-20',
@@ -382,9 +382,10 @@ export const constraints_and_consumer_error: Story = {
     await expect(args.onValueChange).not.toHaveBeenCalled();
     await expect(page.getByRole('dialog')).toBeVisible();
   },
-} satisfies Story;
+});
 
-export const required_disabled_and_read_only: Story = {
+/** Compare required, disabled, and read-only date input behavior. */
+export const required_disabled_and_read_only = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <DatePicker label='Required date' value='2024-03-20' required />
@@ -392,9 +393,10 @@ export const required_disabled_and_read_only: Story = {
       <DatePicker label='Read-only date' value='2024-03-20' readOnly />
     </div>
   ),
-} satisfies Story;
+});
 
-export const seven_calendars: Story = {
+/** Compare how supported calendar systems present a shared ISO value. */
+export const seven_calendars = meta.story({
   render: () => (
     <div
       style={{
@@ -444,9 +446,10 @@ export const seven_calendars: Story = {
     </div>
   ),
   parameters: { layout: 'fullscreen' },
-} satisfies Story;
+});
 
-export const localized_digits_first_day_and_rtl: Story = {
+/** Localize digits, text direction, and the start of the week for a regional audience. */
+export const localized_digits_first_day_and_rtl = meta.story({
   args: {
     label: 'Persian appointment date',
     value: '2024-03-20',
@@ -457,25 +460,30 @@ export const localized_digits_first_day_and_rtl: Story = {
     getCalendarButtonLabel: (formattedValue) =>
       `تقویم، ${formattedValue ?? 'بدون تاریخ'}`,
   },
-} satisfies Story;
+});
 
-export const themes: Story = {
-  render: () => (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <ThemeProvider theme='light'>
-        <DatePicker label='Light date' value='2024-03-20' />
-      </ThemeProvider>
-      <ThemeProvider theme='dark'>
-        <DatePicker label='Dark date' value='2024-03-20' />
-      </ThemeProvider>
-      <ThemeProvider theme='dark' highContrast>
-        <DatePicker label='High contrast date' value='2024-03-20' />
-      </ThemeProvider>
-    </div>
-  ),
-} satisfies Story;
+/** Review the field and calendar against different theme surfaces. */
+export const themes = meta.story({
+  render: () => {
+    const surface = { backgroundColor: 'var(--frey-color-surface)' };
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <ThemeProvider theme='light' style={surface}>
+          <DatePicker label='Light date' value='2024-03-20' />
+        </ThemeProvider>
+        <ThemeProvider theme='dark' style={surface}>
+          <DatePicker label='Dark date' value='2024-03-20' />
+        </ThemeProvider>
+        <ThemeProvider theme='dark' highContrast style={surface}>
+          <DatePicker label='High contrast date' value='2024-03-20' />
+        </ThemeProvider>
+      </div>
+    );
+  },
+});
 
-export const narrow_viewport: Story = {
+/** Check calendar positioning in a narrow booking form. */
+export const narrow_viewport = meta.story({
   args: {
     label: 'Mobile booking date',
     defaultValue: '2024-03-20',
@@ -488,9 +496,11 @@ export const narrow_viewport: Story = {
       </div>
     ),
   ],
-} satisfies Story;
+});
 
-export const browser_proof: Story = {
+/** Exercise selection and native ISO form submission in Chromium. */
+export const browser_proof = meta.story({
+  tags: ['!manifest'],
   render: function BrowserProofDatePickerStory() {
     const [value, setValue] = useState<DateValue | null>('2024-03-20');
     const [submittedValue, setSubmittedValue] = useState('Not submitted');
@@ -519,4 +529,4 @@ export const browser_proof: Story = {
       </form>
     );
   },
-} satisfies Story;
+});

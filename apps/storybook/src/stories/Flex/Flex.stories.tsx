@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Flex, type FlexProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type FlexStoryProps = Pick<
   FlexProps,
   'as' | 'inline' | 'direction' | 'align' | 'justify' | 'wrap' | 'gap'
 >;
 
-const meta: Meta<FlexStoryProps> = {
+/** Arrange children on one axis with Flexbox alignment and spacing tokens. */
+const meta = preview.type<{ args: FlexStoryProps }>().meta({
   component: Flex,
   parameters: {
     layout: 'centered',
@@ -109,10 +110,7 @@ const meta: Meta<FlexStoryProps> = {
       },
     },
   },
-} satisfies Meta<FlexStoryProps>;
-
-export default meta;
-type Story = StoryObj<FlexStoryProps>;
+});
 
 const itemStyle: React.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -121,27 +119,32 @@ const itemStyle: React.CSSProperties = {
   border: '1px solid var(--frey-color-border-subtle)',
 };
 
-export const horizontal: Story = {
+/** Align related items in one row with a consistent gap. */
+export const horizontal = meta.story({
   args: {
     gap: '3',
     align: 'center',
   },
-  render: (args) => (
-    <Flex {...args}>
+  render: ({ as, inline, direction, align, justify, wrap, gap }) => (
+    <Flex {...{ as, inline, direction, align, justify, wrap, gap }}>
       <div style={itemStyle}>Design</div>
       <div style={itemStyle}>Build</div>
       <div style={itemStyle}>Ship</div>
     </Flex>
   ),
-} satisfies Story;
+});
 
-export const wrapped: Story = {
+/** Wrap controls when a filter bar runs out of horizontal space. */
+export const wrapped = meta.story({
   args: {
     gap: '2',
     wrap: 'wrap',
   },
-  render: (args) => (
-    <Flex {...args} style={{ maxWidth: 280 }}>
+  render: ({ as, inline, direction, align, justify, wrap, gap }) => (
+    <Flex
+      {...{ as, inline, direction, align, justify, wrap, gap }}
+      style={{ maxWidth: 280 }}
+    >
       <div style={itemStyle}>Status</div>
       <div style={itemStyle}>Priority</div>
       <div style={itemStyle}>Owner</div>
@@ -149,4 +152,4 @@ export const wrapped: Story = {
       <div style={itemStyle}>Region</div>
     </Flex>
   ),
-} satisfies Story;
+});

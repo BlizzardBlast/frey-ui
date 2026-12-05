@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Field, type FieldProps } from 'frey-ui';
 import { useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 const baseInputStyle = {
   width: '100%',
@@ -26,8 +26,10 @@ type FieldStoryProps = Pick<
   | 'labelElement'
 >;
 
-const meta: Meta<FieldStoryProps> = {
+/** Give custom controls a shared label, help text, and validation semantics. */
+const meta = preview.type<{ args: FieldStoryProps }>().meta({
   component: Field,
+  args: { children: () => null },
   parameters: {
     layout: 'centered',
   },
@@ -175,13 +177,10 @@ const meta: Meta<FieldStoryProps> = {
       },
     },
   },
-} satisfies Meta<FieldStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<FieldStoryProps>;
-
-export const basic_field: Story = {
+/** Use the render-prop IDs to connect a custom input to its label and hint. */
+export const basic_field = meta.story({
   args: {
     label: 'Email address',
     helperText: 'We only use this for account notifications.',
@@ -200,9 +199,10 @@ export const basic_field: Story = {
       )}
     </Field>
   ),
-} satisfies Story;
+});
 
-export const with_error: Story = {
+/** Expose inline validation through the custom input's accessibility attributes. */
+export const with_error = meta.story({
   args: {
     label: 'Username',
     error: 'That username is already taken.',
@@ -221,9 +221,10 @@ export const with_error: Story = {
       )}
     </Field>
   ),
-} satisfies Story;
+});
 
-export const grouped_controls: Story = {
+/** Associate one visible label and hint with a group of related controls. */
+export const grouped_controls = meta.story({
   args: {
     label: 'Theme preference',
     labelElement: 'span',
@@ -254,9 +255,11 @@ export const grouped_controls: Story = {
       )}
     </Field>
   ),
-} satisfies Story;
+});
 
-export const controlled_field: Story = {
+/** Update the error as state changes and retain the relationship to the input. */
+export const controlled_field = meta.story({
+  args: { label: 'Project key' },
   render: function ControlledFieldStory(args) {
     const [value, setValue] = useState('');
     const hasError = value.length > 0 && value.length < 3;
@@ -264,7 +267,6 @@ export const controlled_field: Story = {
     return (
       <Field
         {...args}
-        label={args.label ?? 'Project key'}
         helperText={args.helperText ?? 'Minimum 3 characters.'}
         error={hasError ? 'Project key is too short.' : undefined}
       >
@@ -282,4 +284,4 @@ export const controlled_field: Story = {
       </Field>
     );
   },
-} satisfies Story;
+});

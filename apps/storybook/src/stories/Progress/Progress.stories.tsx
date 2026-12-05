@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ProgressProps } from 'frey-ui';
 import { Progress } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type ProgressStoryProps = Pick<
   ProgressProps,
@@ -15,7 +15,8 @@ type ProgressStoryProps = Pick<
   | 'barClassName'
 >;
 
-const meta: Meta<ProgressStoryProps> = {
+/** Communicate the progress of a task with a visual and accessible indicator. */
+const meta = preview.type<{ args: ProgressStoryProps }>().meta({
   component: Progress,
   parameters: {
     layout: 'centered',
@@ -138,13 +139,10 @@ const meta: Meta<ProgressStoryProps> = {
       },
     },
   },
-} satisfies Meta<ProgressStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<ProgressStoryProps>;
-
-export const basic_progress: Story = {
+/** Report how much of a measurable task is complete. */
+export const basic_progress = meta.story({
   args: {
     label: 'Upload progress',
     value: 45,
@@ -152,9 +150,10 @@ export const basic_progress: Story = {
     size: 'md',
     showValue: true,
   },
-} satisfies Story;
+});
 
-export const size_variants: Story = {
+/** Choose a progress indicator size that fits the available space. */
+export const size_variants = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 12 }}>
       <Progress label='Small progress' value={30} size='sm' />
@@ -162,12 +161,13 @@ export const size_variants: Story = {
       <Progress label='Large progress' value={80} size='lg' />
     </div>
   ),
-} satisfies Story;
+});
 
-export const indeterminate: Story = {
+/** Show activity when the total work or completion percentage is unknown. */
+export const indeterminate = meta.story({
   args: {
     label: 'Preparing report',
     indeterminate: true,
     size: 'md',
   },
-} satisfies Story;
+});

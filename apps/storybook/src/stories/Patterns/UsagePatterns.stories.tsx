@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Alert,
   Button,
@@ -17,8 +16,9 @@ import {
   useToast,
 } from 'frey-ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
-const meta: Meta = {
+const meta = preview.meta({
   title: 'Patterns/Usage Patterns',
   parameters: {
     layout: 'padded',
@@ -29,11 +29,7 @@ const meta: Meta = {
       },
     },
   },
-};
-
-export default meta;
-
-type Story = StoryObj;
+});
 type SyncStatus = 'idle' | 'running' | 'success' | 'error';
 
 const basePatternStyle = {
@@ -190,7 +186,8 @@ function AsyncFeedbackFlow() {
   );
 }
 
-export const forms: Story = {
+/** Compose labels, validation, and controls for a product form. */
+export const forms = meta.story({
   render: function FormsPattern() {
     return (
       <form style={{ ...basePatternStyle, maxWidth: 520 }}>
@@ -231,9 +228,10 @@ export const forms: Story = {
       </form>
     );
   },
-} satisfies Story;
+});
 
-export const settings_page: Story = {
+/** Group related settings and preserve consistent control spacing. */
+export const settings_page = meta.story({
   render: function SettingsPattern() {
     return (
       <section style={{ ...basePatternStyle, maxWidth: 640 }}>
@@ -263,9 +261,10 @@ export const settings_page: Story = {
       </section>
     );
   },
-} satisfies Story;
+});
 
-export const auth_form: Story = {
+/** Compose sign-in fields and a remember-me control in a compact form. */
+export const auth_form = meta.story({
   render: function AuthPattern() {
     const [rememberMe, setRememberMe] = useState(true);
 
@@ -300,9 +299,10 @@ export const auth_form: Story = {
       </form>
     );
   },
-} satisfies Story;
+});
 
-export const table_filters: Story = {
+/** Keep filters close to the results they affect. */
+export const table_filters = meta.story({
   render: function TableFiltersPattern() {
     const [includeArchived, setIncludeArchived] = useState(false);
 
@@ -361,9 +361,10 @@ export const table_filters: Story = {
       </section>
     );
   },
-} satisfies Story;
+});
 
-export const overlay_actions: Story = {
+/** Put secondary actions in a menu and use a modal when an action needs confirmation. */
+export const overlay_actions = meta.story({
   render: function OverlayActionsPattern() {
     const [menuSelection, setMenuSelection] = useState<string | null>(null);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -462,12 +463,13 @@ export const overlay_actions: Story = {
       </section>
     );
   },
-} satisfies Story;
+});
 
-export const async_feedback: Story = {
+/** Combine progress, inline feedback, and a toast for an asynchronous task. */
+export const async_feedback = meta.story({
   render: () => (
     <ToastProvider placement='top-right' limit={4}>
       <AsyncFeedbackFlow />
     </ToastProvider>
   ),
-} satisfies Story;
+});

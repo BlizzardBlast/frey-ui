@@ -1,9 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Breadcrumbs, type BreadcrumbsProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type BreadcrumbsStoryProps = Pick<BreadcrumbsProps, 'separator' | 'ariaLabel'>;
 
-const meta: Meta<BreadcrumbsStoryProps> = {
+/** Show a page's place in a hierarchy and let readers return to parent pages. */
+const meta = preview.type<{ args: BreadcrumbsStoryProps }>().meta({
   component: Breadcrumbs,
   parameters: {
     layout: 'centered',
@@ -34,12 +35,10 @@ const meta: Meta<BreadcrumbsStoryProps> = {
       },
     },
   },
-} satisfies Meta<BreadcrumbsStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<BreadcrumbsStoryProps>;
-
-export const basic: Story = {
+/** Provide links back to parent sections from a detail view. */
+export const basic = meta.story({
   render: () => (
     <Breadcrumbs>
       <Breadcrumbs.List>
@@ -55,9 +54,10 @@ export const basic: Story = {
       </Breadcrumbs.List>
     </Breadcrumbs>
   ),
-} satisfies Story;
+});
 
-export const custom_separator: Story = {
+/** Match the separator used elsewhere in a navigation system. */
+export const custom_separator = meta.story({
   render: () => (
     <Breadcrumbs separator='>'>
       <Breadcrumbs.List>
@@ -73,4 +73,4 @@ export const custom_separator: Story = {
       </Breadcrumbs.List>
     </Breadcrumbs>
   ),
-} satisfies Story;
+});

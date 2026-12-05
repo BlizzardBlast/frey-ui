@@ -1,9 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Badge, type BadgeProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type BadgeStoryProps = Pick<BadgeProps, 'tone' | 'variant' | 'size'>;
 
-const meta: Meta<BadgeStoryProps> = {
+/** Add a short, non-interactive label to describe the state or category of nearby content. */
+const meta = preview.type<{ args: BadgeStoryProps }>().meta({
   component: Badge,
   parameters: {
     layout: 'centered',
@@ -49,21 +50,20 @@ const meta: Meta<BadgeStoryProps> = {
       },
     },
   },
-} satisfies Meta<BadgeStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<BadgeStoryProps>;
-
-export const basic: Story = {
+/** Label a state in a compact space such as a table cell. */
+export const basic = meta.story({
   args: {
     tone: 'success',
     variant: 'subtle',
     size: 'md',
   },
   render: (args) => <Badge {...args}>Active</Badge>,
-} satisfies Story;
+});
 
-export const all_tones: Story = {
+/** Compare tones before assigning them to product states. */
+export const all_tones = meta.story({
   render: () => (
     <div className='flex flex-wrap gap-3'>
       <Badge tone='neutral'>Neutral</Badge>
@@ -73,9 +73,10 @@ export const all_tones: Story = {
       <Badge tone='error'>Error</Badge>
     </div>
   ),
-} satisfies Story;
+});
 
-export const subtle_vs_solid: Story = {
+/** Choose subtle emphasis for common labels and solid emphasis for labels that need more attention. */
+export const subtle_vs_solid = meta.story({
   render: () => (
     <div className='flex flex-col gap-3'>
       <div className='flex gap-3'>
@@ -96,4 +97,4 @@ export const subtle_vs_solid: Story = {
       </div>
     </div>
   ),
-} satisfies Story;
+});

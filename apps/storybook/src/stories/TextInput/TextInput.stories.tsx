@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { TextInputProps } from 'frey-ui';
 import { TextInput } from 'frey-ui';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type TextInputStoryProps = Pick<
   TextInputProps,
@@ -19,7 +19,8 @@ type TextInputStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<TextInputStoryProps> = {
+/** Collect a short string with a label and optional help or validation feedback. */
+const meta = preview.type<{ args: TextInputStoryProps }>().meta({
   component: TextInput,
   parameters: {
     layout: 'centered',
@@ -166,69 +167,73 @@ const meta: Meta<TextInputStoryProps> = {
       </div>
     ),
   ],
-} satisfies Meta<TextInputStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<TextInputStoryProps>;
-
-export const basic_text_input: Story = {
+/** Collect a short value such as a name or email address. */
+export const basic_text_input = meta.story({
   args: {
     label: 'Full name',
     placeholder: 'Jane Doe',
   },
-} satisfies Story;
+});
 
-export const with_helper_text: Story = {
+/** Explain the expected value before someone types it. */
+export const with_helper_text = meta.story({
   args: {
     label: 'Email',
     type: 'email',
     placeholder: 'you@example.com',
     helperText: 'We will never share your email.',
   },
-} satisfies Story;
+});
 
-export const with_error: Story = {
+/** Show what must be corrected alongside the input. */
+export const with_error = meta.story({
   args: {
     label: 'Email',
     type: 'email',
     value: 'not-an-email',
     error: 'Please enter a valid email address.',
   },
-} satisfies Story;
+});
 
-export const disabled: Story = {
+/** Show a field whose value cannot currently be edited. */
+export const disabled = meta.story({
   args: {
     label: 'Disabled input',
     disabled: true,
     value: 'Cannot edit this',
   },
-} satisfies Story;
+});
 
-export const read_only: Story = {
+/** Display an immutable field value that can still be read or copied. */
+export const read_only = meta.story({
   args: {
     label: 'Read-only input',
     readOnly: true,
     value: 'Fixed value',
   },
-} satisfies Story;
+});
 
-export const hidden_label: Story = {
+/** Give the input an accessible name when a visible label would duplicate nearby context. */
+export const hidden_label = meta.story({
   args: {
     label: 'Search',
     hideLabel: true,
     placeholder: 'Search...',
     type: 'search',
   },
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Use parent state to count characters and validate while someone types. */
+export const controlled = meta.story({
+  args: { label: 'Username' },
   render: function ControlledInput(args) {
     const [value, setValue] = useState('');
     return (
       <div style={{ width: 320 }}>
         <TextInput
           {...args}
-          label={args.label ?? 'Username'}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           helperText={args.helperText ?? `${value.length}/20 characters`}
@@ -237,9 +242,10 @@ export const controlled: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const type_interaction: Story = {
+/** Verify that typed text updates the visible input value. */
+export const type_interaction = meta.story({
   args: {
     label: 'Interactive input',
     placeholder: 'Type here...',
@@ -252,4 +258,4 @@ export const type_interaction: Story = {
 
     expect(input).toHaveValue('Hello world');
   },
-} satisfies Story;
+});

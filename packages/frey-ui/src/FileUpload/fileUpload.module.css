@@ -150,6 +150,10 @@
   line-height: 1.5;
 }
 
+.dropzone[data-invalid='true'] .dropzoneDescription {
+  color: var(--frey-color-text-primary, #111827);
+}
+
 .dropzone[data-disabled='true'] .dropzoneHeading,
 .dropzone[data-disabled='true'] .dropzoneDescription {
   color: var(--frey-color-text-disabled, #9ca3af);

@@ -1,9 +1,11 @@
 import { withThemeByDataAttribute } from '@storybook/addon-themes';
+import { definePreview } from '@storybook/react-vite';
 import 'frey-ui/theme.css';
 import '../tailwind.css';
-import type { Preview } from '@storybook/react-vite';
+import addonA11y from '@storybook/addon-a11y';
+import addonDocs from '@storybook/addon-docs';
 
-const preview: Preview = {
+export default definePreview({
   parameters: {
     controls: {
       matchers: {
@@ -40,6 +42,5 @@ const preview: Preview = {
     ),
   ],
   tags: ['autodocs'],
-};
-
-export default preview;
+  addons: [addonA11y(), addonDocs()],
+});

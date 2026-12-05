@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Grid, type GridProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type GridStoryProps = Pick<
   GridProps,
   'as' | 'columns' | 'rows' | 'autoFlow' | 'alignItems' | 'justifyItems' | 'gap'
 >;
 
-const meta: Meta<GridStoryProps> = {
+/** Arrange children in CSS grid tracks with consistent gaps. */
+const meta = preview.type<{ args: GridStoryProps }>().meta({
   component: Grid,
   parameters: {
     layout: 'centered',
@@ -101,10 +102,7 @@ const meta: Meta<GridStoryProps> = {
       },
     },
   },
-} satisfies Meta<GridStoryProps>;
-
-export default meta;
-type Story = StoryObj<GridStoryProps>;
+});
 
 const cellStyle: React.CSSProperties = {
   border: '1px solid var(--frey-color-border-subtle)',
@@ -114,13 +112,17 @@ const cellStyle: React.CSSProperties = {
   textAlign: 'center',
 };
 
-export const columns: Story = {
+/** Create evenly spaced columns when repeated items need alignment. */
+export const columns = meta.story({
   args: {
     columns: 3,
     gap: '3',
   },
-  render: (args) => (
-    <Grid {...args} style={{ minWidth: 420 }}>
+  render: ({ as, columns, rows, autoFlow, alignItems, justifyItems, gap }) => (
+    <Grid
+      {...{ as, columns, rows, autoFlow, alignItems, justifyItems, gap }}
+      style={{ minWidth: 420 }}
+    >
       <div style={cellStyle}>1</div>
       <div style={cellStyle}>2</div>
       <div style={cellStyle}>3</div>
@@ -129,20 +131,24 @@ export const columns: Story = {
       <div style={cellStyle}>6</div>
     </Grid>
   ),
-} satisfies Story;
+});
 
-export const custom_template: Story = {
+/** Use a fixed-width sidebar track beside a flexible content track. */
+export const custom_template = meta.story({
   args: {
     columns: '240px 1fr',
     rows: 'auto auto',
     gap: '2',
   },
-  render: (args) => (
-    <Grid {...args} style={{ minWidth: 520 }}>
+  render: ({ as, columns, rows, autoFlow, alignItems, justifyItems, gap }) => (
+    <Grid
+      {...{ as, columns, rows, autoFlow, alignItems, justifyItems, gap }}
+      style={{ minWidth: 520 }}
+    >
       <div style={cellStyle}>Sidebar</div>
       <div style={cellStyle}>Main content</div>
       <div style={cellStyle}>Filters</div>
       <div style={cellStyle}>Data table</div>
     </Grid>
   ),
-} satisfies Story;
+});

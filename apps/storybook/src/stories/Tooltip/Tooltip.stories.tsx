@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Tooltip, type TooltipProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 type TooltipStoryProps = Pick<
   TooltipProps,
@@ -18,8 +18,10 @@ type TooltipStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<TooltipStoryProps> = {
+/** Add a short, supplemental hint to an existing control on focus or hover. */
+const meta = preview.type<{ args: TooltipStoryProps }>().meta({
   component: Tooltip,
+  args: { children: null },
   parameters: {
     layout: 'centered',
   },
@@ -172,13 +174,10 @@ const meta: Meta<TooltipStoryProps> = {
       },
     },
   },
-} satisfies Meta<TooltipStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<TooltipStoryProps>;
-
-export const basic_tooltip: Story = {
+/** Add a brief explanation for a control whose purpose is otherwise clear. */
+export const basic_tooltip = meta.story({
   render: (args) => (
     <Tooltip {...args} asChild content={args.content ?? 'Copy to clipboard'}>
       <Button variant='secondary'>Hover or focus me</Button>
@@ -189,9 +188,10 @@ export const basic_tooltip: Story = {
     delay: 120,
     content: 'Copy to clipboard',
   },
-} satisfies Story;
+});
 
-export const placement_variants: Story = {
+/** Compare placements near neighboring controls or container edges. */
+export const placement_variants = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: 10 }}>
       {(['top', 'right', 'bottom', 'left'] as const).map((placement) => (
@@ -207,9 +207,10 @@ export const placement_variants: Story = {
       ))}
     </div>
   ),
-} satisfies Story;
+});
 
-export const controlled_tooltip: Story = {
+/** Coordinate hint visibility with external state when needed. */
+export const controlled_tooltip = meta.story({
   render: function ControlledTooltipStory(args) {
     const [open, setOpen] = useState(Boolean(args.defaultOpen));
 
@@ -252,4 +253,4 @@ export const controlled_tooltip: Story = {
     delay: 0,
     content: 'Controlled tooltip',
   },
-} satisfies Story;
+});

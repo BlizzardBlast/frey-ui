@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { FileUploadProps } from 'frey-ui';
 import { Button, FileUpload } from 'frey-ui';
 import { useState } from 'react';
 import { expect, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 const STRING_TYPE = 'string';
 const BOOLEAN_TYPE = 'boolean';
@@ -11,7 +11,8 @@ const NONE_DEFAULT = 'None';
 const FALSE_DEFAULT = 'false';
 const PDF_MIME_TYPE = 'application/pdf';
 
-const meta: Meta<FileUploadProps> = {
+/** Let people select and manage local files before a form uploads them. */
+const meta = preview.type<{ args: FileUploadProps }>().meta({
   component: FileUpload,
   parameters: {
     layout: 'centered',
@@ -193,10 +194,7 @@ const meta: Meta<FileUploadProps> = {
       },
     },
   },
-} satisfies Meta<FileUploadProps>;
-
-export default meta;
-type Story = StoryObj<FileUploadProps>;
+});
 
 const previewFile = new File(
   [
@@ -216,7 +214,8 @@ const reportFile = new File(['Quarterly report'], 'quarterly-report.pdf', {
   lastModified: 2,
 });
 
-export const Default: Story = {
+/** Use the standard upload field for a single attachment. */
+export const Default = meta.story({
   args: {
     label: 'Attachment',
     helperText:
@@ -234,9 +233,10 @@ export const Default: Story = {
       canvas.getByText('Drag and drop a file here')
     ).toBeInTheDocument();
   },
-};
+});
 
-export const SelectedSingleFile: Story = {
+/** Show the selected attachment and give people a way to remove it. */
+export const SelectedSingleFile = meta.story({
   args: {
     label: 'Attachment',
     defaultValue: [previewFile],
@@ -253,18 +253,20 @@ export const SelectedSingleFile: Story = {
     ).toBeInTheDocument();
     await expect(canvas.getByText('profile-photo.png')).toBeInTheDocument();
   },
-};
+});
 
-export const ImagePreview: Story = {
+/** Preview an image when the chosen file needs a visual confirmation. */
+export const ImagePreview = meta.story({
   args: {
     label: 'Profile picture',
     accept: 'image/png,image/jpeg',
     maxSize: 2 * 1024 * 1024,
     defaultValue: [previewFile],
   },
-};
+});
 
-export const MultipleFiles: Story = {
+/** Manage several attachments with one file input. */
+export const MultipleFiles = meta.story({
   args: {
     label: 'Project files',
     multiple: true,
@@ -282,9 +284,10 @@ export const MultipleFiles: Story = {
       canvas.getByRole('button', { name: 'Add files' })
     ).toBeInTheDocument();
   },
-};
+});
 
-export const AtMaximumFiles: Story = {
+/** Explain why no more files can be added after reaching the limit. */
+export const AtMaximumFiles = meta.story({
   args: {
     label: 'Project files',
     multiple: true,
@@ -293,9 +296,10 @@ export const AtMaximumFiles: Story = {
     defaultValue: [previewFile, reportFile],
     helperText: 'Remove a file before selecting another one.',
   },
-};
+});
 
-export const TriggerOnly: Story = {
+/** Place a file picker behind a custom button when space is limited. */
+export const TriggerOnly = meta.story({
   args: {
     label: 'Attachment',
     hideLabel: true,
@@ -308,9 +312,10 @@ export const TriggerOnly: Story = {
       <FileUpload.List />
     </FileUpload>
   ),
-};
+});
 
-export const CustomComposition: Story = {
+/** Compose the trigger and file list for a more tailored attachment workflow. */
+export const CustomComposition = meta.story({
   args: {
     label: 'Design assets',
     accept: 'image/*',
@@ -344,9 +349,10 @@ export const CustomComposition: Story = {
       </FileUpload.List>
     </FileUpload>
   ),
-};
+});
 
-export const Controlled: Story = {
+/** Let application state own the selected files. */
+export const Controlled = meta.story({
   args: {
     label: 'Controlled files',
     multiple: true,
@@ -356,42 +362,47 @@ export const Controlled: Story = {
 
     return <FileUpload {...args} value={files} onValueChange={setFiles} />;
   },
-};
+});
 
-export const ReplacementError: Story = {
+/** Show feedback when a replacement is rejected. */
+export const ReplacementError = meta.story({
   args: {
     label: 'Profile picture',
     accept: 'image/png,image/jpeg',
     defaultValue: [previewFile],
     error: 'Choose a PNG or JPEG image smaller than 2 MB.',
   },
-};
+});
 
-export const ValidationError: Story = {
+/** Display the reason a selected file cannot be accepted. */
+export const ValidationError = meta.story({
   args: {
     label: 'Identity document',
     accept: '.pdf',
     maxSize: 1024 * 1024,
     error: 'Upload a PDF smaller than 1 MB.',
   },
-};
+});
 
-export const Required: Story = {
+/** Require an attachment before proceeding with the form. */
+export const Required = meta.story({
   args: {
     label: 'Supporting document',
     required: true,
     helperText: 'A supporting document is required.',
   },
-};
+});
 
-export const DisabledEmpty: Story = {
+/** Show an unavailable file picker before any selection has been made. */
+export const DisabledEmpty = meta.story({
   args: {
     label: 'Locked attachment',
     disabled: true,
   },
-};
+});
 
-export const Disabled: Story = {
+/** Keep selected files visible while changes are unavailable. */
+export const Disabled = meta.story({
   args: {
     label: 'Locked attachment',
     disabled: true,
@@ -401,9 +412,10 @@ export const Disabled: Story = {
       }),
     ],
   },
-};
+});
 
-export const LongFilename: Story = {
+/** Check that a long filename fits without breaking the layout. */
+export const LongFilename = meta.story({
   args: {
     label: 'Long filename',
     defaultValue: [
@@ -414,9 +426,10 @@ export const LongFilename: Story = {
       ),
     ],
   },
-};
+});
 
-export const NarrowContainer: Story = {
+/** Check attachment actions in a narrow form column. */
+export const NarrowContainer = meta.story({
   args: {
     label: 'Attachment',
     defaultValue: [previewFile],
@@ -426,4 +439,4 @@ export const NarrowContainer: Story = {
       <FileUpload {...args} />
     </div>
   ),
-};
+});

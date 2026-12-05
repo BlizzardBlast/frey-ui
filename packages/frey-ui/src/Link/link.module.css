@@ -25,19 +25,19 @@
 }
 
 .link-info {
-  color: var(--frey-color-info);
+  color: var(--frey-color-info-text, var(--frey-color-info));
 }
 
 .link-success {
-  color: var(--frey-color-success);
+  color: var(--frey-color-success-text, var(--frey-color-success));
 }
 
 .link-warning {
-  color: var(--frey-color-warning);
+  color: var(--frey-color-warning-text, var(--frey-color-warning));
 }
 
 .link-error {
-  color: var(--frey-color-error);
+  color: var(--frey-color-error-text, var(--frey-color-error));
 }
 
 .underline-always {

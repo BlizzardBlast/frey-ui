@@ -1,13 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { AlertProps } from 'frey-ui';
 import { Alert } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type AlertStoryProps = Pick<
   AlertProps,
   'variant' | 'title' | 'children' | 'className' | 'style'
 >;
 
-const meta: Meta<AlertStoryProps> = {
+/** Show feedback inline where it remains visible alongside the affected content. */
+const meta = preview.type<{ args: AlertStoryProps }>().meta({
   component: Alert,
   parameters: {
     layout: 'centered',
@@ -82,12 +83,10 @@ const meta: Meta<AlertStoryProps> = {
       </div>
     ),
   ],
-} satisfies Meta<AlertStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<AlertStoryProps>;
-
-export const all_variants: Story = {
+/** Compare severity treatments before choosing how to communicate an outcome. */
+export const all_variants = meta.story({
   render: () => (
     <div className='flex flex-col gap-4' style={{ width: 400 }}>
       <Alert variant='info'>This is an informational message.</Alert>
@@ -96,9 +95,10 @@ export const all_variants: Story = {
       <Alert variant='error'>Something went wrong. Please try again.</Alert>
     </div>
   ),
-} satisfies Story;
+});
 
-export const with_title: Story = {
+/** Add a short title when readers need to scan the outcome before reading the details. */
+export const with_title = meta.story({
   render: () => (
     <div className='flex flex-col gap-4' style={{ width: 400 }}>
       <Alert variant='error' title='Submission Failed'>
@@ -109,34 +109,38 @@ export const with_title: Story = {
       </Alert>
     </div>
   ),
-} satisfies Story;
+});
 
-export const info: Story = {
+/** Call attention to a time-sensitive detail that does not require an immediate response. */
+export const info = meta.story({
   args: {
     variant: 'info',
     children: 'Your session will expire in 5 minutes.',
   },
-} satisfies Story;
+});
 
-export const success: Story = {
+/** Confirm that a payment or other operation completed. */
+export const success = meta.story({
   args: {
     variant: 'success',
     title: 'Payment received',
     children: 'Thank you for your purchase.',
   },
-} satisfies Story;
+});
 
-export const warning: Story = {
+/** Warn people about the consequences before they proceed. */
+export const warning = meta.story({
   args: {
     variant: 'warning',
     children: 'This action cannot be undone.',
   },
-} satisfies Story;
+});
 
-export const error: Story = {
+/** Explain a failed operation near the action that triggered it. */
+export const error = meta.story({
   args: {
     variant: 'error',
     title: 'Error',
     children: 'Failed to save changes.',
   },
-} satisfies Story;
+});

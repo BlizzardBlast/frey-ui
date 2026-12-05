@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Box, type BoxProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type BoxStoryProps = Pick<
   BoxProps,
   'as' | 'p' | 'm' | 'bg' | 'color' | 'borderColor' | 'radius'
 >;
 
-const meta: Meta<BoxStoryProps> = {
+/** Apply spacing and appearance tokens to a semantic container. */
+const meta = preview.type<{ args: BoxStoryProps }>().meta({
   component: Box,
   parameters: {
     layout: 'centered',
@@ -174,12 +175,10 @@ const meta: Meta<BoxStoryProps> = {
       },
     },
   },
-} satisfies Meta<BoxStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<BoxStoryProps>;
-
-export const basic: Story = {
+/** Group content with a tokenized surface and consistent inset spacing. */
+export const basic = meta.story({
   render: () => (
     <Box
       p='4'
@@ -191,9 +190,10 @@ export const basic: Story = {
       Token-based box primitive
     </Box>
   ),
-} satisfies Story;
+});
 
-export const spacing_and_tokens: Story = {
+/** Combine spacing, radius, and color tokens for a custom panel. */
+export const spacing_and_tokens = meta.story({
   render: () => (
     <Box
       p='6'
@@ -210,9 +210,10 @@ export const spacing_and_tokens: Story = {
       <Box color='text'>Compose layout and token props without custom CSS.</Box>
     </Box>
   ),
-} satisfies Story;
+});
 
-export const polymorphic_link: Story = {
+/** Make a tokenized surface a native link when the entire surface should navigate. */
+export const polymorphic_link = meta.story({
   render: () => (
     <Box
       as='a'
@@ -229,4 +230,4 @@ export const polymorphic_link: Story = {
       Open Frey UI docs
     </Box>
   ),
-} satisfies Story;
+});

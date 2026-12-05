@@ -1,8 +1,8 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { SegmentedControlProps } from 'frey-ui';
 import { SegmentedControl, ThemeProvider } from 'frey-ui';
 import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type SegmentedControlStoryProps = Pick<
   SegmentedControlProps,
@@ -65,8 +65,9 @@ function ThemeCompatibilityPreview({
   );
 }
 
-const meta: Meta<SegmentedControlStoryProps> = {
+const meta = preview.type<{ args: SegmentedControlStoryProps }>().meta({
   component: SegmentedControl,
+  args: { children: null },
   subcomponents: {
     'SegmentedControl.Item': SegmentedControl.Item,
   },
@@ -294,13 +295,10 @@ const meta: Meta<SegmentedControlStoryProps> = {
       },
     },
   },
-} satisfies Meta<SegmentedControlStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<SegmentedControlStoryProps>;
-
-export const basic: Story = {
+/** Switch between a few visible dashboard views. */
+export const basic = meta.story({
   args: {
     label: 'Dashboard view',
     defaultValue: 'list',
@@ -321,9 +319,10 @@ export const basic: Story = {
     await expect(grid).toBeChecked();
     await expect(args.onValueChange).toHaveBeenCalledWith('grid');
   },
-} satisfies Story;
+});
 
-export const sizes: Story = {
+/** Find a segment size that fits the surrounding control density. */
+export const sizes = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <SegmentedControl label='Small control' defaultValue='daily' size='sm'>
@@ -340,9 +339,10 @@ export const sizes: Story = {
       </SegmentedControl>
     </div>
   ),
-} satisfies Story;
+});
 
-export const controlled_selection: Story = {
+/** Use one selection to drive application state outside the control. */
+export const controlled_selection = meta.story({
   args: {
     label: 'Reporting period',
     defaultValue: 'month',
@@ -381,9 +381,10 @@ export const controlled_selection: Story = {
 
     await expect(canvas.getByText('Current period: quarter')).toBeVisible();
   },
-} satisfies Story;
+});
 
-export const disabled_states: Story = {
+/** Show unavailable choices while keeping the remaining choices selectable. */
+export const disabled_states = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <SegmentedControl label='Layout navigation' defaultValue='list'>
@@ -421,9 +422,10 @@ export const disabled_states: Story = {
     await expect(list).toHaveFocus();
     await expect(list).toBeChecked();
   },
-} satisfies Story;
+});
 
-export const validation_state: Story = {
+/** Show feedback when the selected option needs attention. */
+export const validation_state = meta.story({
   render: () => (
     <SegmentedControl
       label='Billing interval'
@@ -435,9 +437,10 @@ export const validation_state: Story = {
       <SegmentedControl.Item value='yearly'>Yearly</SegmentedControl.Item>
     </SegmentedControl>
   ),
-} satisfies Story;
+});
 
-export const dashboard_filter: Story = {
+/** Drive a dashboard filter with a compact set of mutually exclusive choices. */
+export const dashboard_filter = meta.story({
   render: function DashboardFilterStory() {
     const [status, setStatus] = useState('all');
 
@@ -458,9 +461,10 @@ export const dashboard_filter: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const theme_compatibility: Story = {
+/** Verify that selection and focus remain legible across themes. */
+export const theme_compatibility = meta.story({
   render: () => (
     <div style={{ display: 'grid', gap: 16 }}>
       <ThemeCompatibilityPreview
@@ -505,4 +509,4 @@ export const theme_compatibility: Story = {
       ).toBeChecked();
     }
   },
-} satisfies Story;
+});

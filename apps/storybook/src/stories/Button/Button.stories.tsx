@@ -1,7 +1,7 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ButtonSize, ButtonVariant } from 'frey-ui';
 import { Button } from 'frey-ui';
 import { expect, fn, userEvent, within } from 'storybook/test';
+import preview from '../../../.storybook/preview';
 
 type ButtonStoryProps = {
   children: React.ReactNode;
@@ -15,7 +15,8 @@ type ButtonStoryProps = {
   onClick?: React.MouseEventHandler<HTMLElement>;
 };
 
-const meta: Meta<ButtonStoryProps> = {
+/** Trigger an action such as submitting a form, opening a dialog, or deleting a record. */
+const meta = preview.type<{ args: ButtonStoryProps }>().meta({
   component: Button,
   parameters: {
     layout: 'centered',
@@ -133,12 +134,20 @@ const meta: Meta<ButtonStoryProps> = {
       },
     },
   },
-} satisfies Meta<ButtonStoryProps>;
+});
 
-export default meta;
-type Story = StoryObj<ButtonStoryProps>;
+/** Use the primary button for the main action in a form or view. */
+export const primary_action = meta.story({
+  args: {
+    children: 'Save changes',
+    variant: 'primary',
+  },
+  render: (args) => <Button {...args} />,
+});
 
-export const basic_button: Story = {
+/** Compare action hierarchies before choosing a variant for a workflow. */
+export const basic_button = meta.story({
+  tags: ['!manifest'],
   args: {
     children: 'Button',
   },
@@ -150,9 +159,10 @@ export const basic_button: Story = {
       <Button {...args} variant='destructive' />
     </div>
   ),
-} satisfies Story;
+});
 
-export const sizes: Story = {
+/** Choose a size that fits the density of the surrounding controls. */
+export const sizes = meta.story({
   render: () => (
     <div className='flex items-center gap-4'>
       <Button size='sm'>Small</Button>
@@ -160,9 +170,10 @@ export const sizes: Story = {
       <Button size='lg'>Large</Button>
     </div>
   ),
-} satisfies Story;
+});
 
-export const disabled_button: Story = {
+/** Keep an unavailable action visible so people know where it will appear. */
+export const disabled_button = meta.story({
   render: () => (
     <div className='flex gap-4'>
       <Button disabled>Primary</Button>
@@ -174,9 +185,10 @@ export const disabled_button: Story = {
       </Button>
     </div>
   ),
-} satisfies Story;
+});
 
-export const loading_button: Story = {
+/** Show that an action is already in progress and prevent a repeat submission. */
+export const loading_button = meta.story({
   render: () => (
     <div className='flex gap-4'>
       <Button loading>Submitting...</Button>
@@ -185,9 +197,10 @@ export const loading_button: Story = {
       </Button>
     </div>
   ),
-} satisfies Story;
+});
 
-export const as_link: Story = {
+/** Keep anchor behavior when navigation needs the visual treatment of a button. */
+export const as_link = meta.story({
   args: {
     children: 'Visit docs',
     variant: 'secondary',
@@ -199,9 +212,10 @@ export const as_link: Story = {
       </a>
     </Button>
   ),
-} satisfies Story;
+});
 
-export const click_interaction: Story = {
+/** Verify that activating a button invokes the action exactly once. */
+export const click_interaction = meta.story({
   args: {
     children: 'Click me',
     onClick: fn(),
@@ -215,9 +229,10 @@ export const click_interaction: Story = {
 
     expect(args.onClick).toHaveBeenCalledTimes(1);
   },
-} satisfies Story;
+});
 
-export const disabled_interaction: Story = {
+/** Verify that an unavailable action cannot invoke its handler. */
+export const disabled_interaction = meta.story({
   args: {
     children: 'Disabled',
     disabled: true,
@@ -234,4 +249,4 @@ export const disabled_interaction: Story = {
 
     expect(args.onClick).not.toHaveBeenCalled();
   },
-} satisfies Story;
+});

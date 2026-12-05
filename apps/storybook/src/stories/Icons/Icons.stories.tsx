@@ -1,4 +1,3 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   CalendarIcon,
   CheckIcon,
@@ -13,13 +12,15 @@ import {
   TriangleAlertIcon,
   UploadIcon,
 } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type IconStoryProps = Pick<
   IconProps,
   'size' | 'strokeWidth' | 'title' | 'className' | 'style'
 >;
 
-const meta: Meta<IconStoryProps> = {
+/** Use shared icon glyphs for consistent visual cues across the interface. */
+const meta = preview.type<{ args: IconStoryProps }>().meta({
   component: CloseIcon,
   parameters: {
     layout: 'centered',
@@ -88,13 +89,10 @@ const meta: Meta<IconStoryProps> = {
       },
     },
   },
-} satisfies Meta<IconStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<IconStoryProps>;
-
-export const icon_gallery: Story = {
+/** Browse available glyphs before choosing one for an action or status. */
+export const icon_gallery = meta.story({
   render: (args) => (
     <div
       style={{
@@ -155,9 +153,10 @@ export const icon_gallery: Story = {
     strokeWidth: 'regular',
     title: 'Icon',
   },
-} satisfies Story;
+});
 
-export const size_variants: Story = {
+/** Compare token sizes at the densities used by nearby controls. */
+export const size_variants = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
       <ChevronDownIcon size='xs' title='Extra small chevron' />
@@ -167,9 +166,10 @@ export const size_variants: Story = {
       <ChevronDownIcon size='xl' title='Extra large chevron' />
     </div>
   ),
-} satisfies Story;
+});
 
-export const numeric_override: Story = {
+/** Use a numeric size when a glyph must match a specific layout measurement. */
+export const numeric_override = meta.story({
   render: () => (
     <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
       <CloseIcon size={18} strokeWidth={1.5} title='Thin stroke close icon' />
@@ -177,4 +177,4 @@ export const numeric_override: Story = {
       <CloseIcon size={28} strokeWidth={2.8} title='Bold close icon' />
     </div>
   ),
-} satisfies Story;
+});

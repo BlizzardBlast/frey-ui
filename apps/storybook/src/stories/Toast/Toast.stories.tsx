@@ -1,10 +1,10 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
   Button,
   ToastProvider,
   type ToastProviderProps,
   useToast,
 } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 function ToastDemo() {
   const { toast, dismissAll } = useToast();
@@ -79,8 +79,10 @@ type ToastProviderStoryProps = Pick<
   'children' | 'placement' | 'limit' | 'className' | 'style'
 >;
 
-const meta: Meta<ToastProviderStoryProps> = {
+/** Announce brief outcomes without keeping feedback in the page layout. */
+const meta = preview.type<{ args: ToastProviderStoryProps }>().meta({
   component: ToastProvider,
+  args: { children: null },
   parameters: {
     layout: 'centered',
   },
@@ -147,13 +149,10 @@ const meta: Meta<ToastProviderStoryProps> = {
       },
     },
   },
-} satisfies Meta<ToastProviderStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<ToastProviderStoryProps>;
-
-export const basic_toast: Story = {
+/** Provide transient feedback for a finished operation and let people dismiss it. */
+export const basic_toast = meta.story({
   render: (args) => (
     <ToastProvider {...args}>
       <ToastDemo />
@@ -163,4 +162,4 @@ export const basic_toast: Story = {
     placement: 'top-right',
     limit: 4,
   },
-} satisfies Story;
+});

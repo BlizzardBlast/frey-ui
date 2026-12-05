@@ -17,7 +17,6 @@ label.field_label {
 }
 
 .field_label_disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 

@@ -1,12 +1,13 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Avatar, type AvatarProps } from 'frey-ui';
+import preview from '../../../.storybook/preview';
 
 type AvatarStoryProps = Pick<
   AvatarProps,
   'src' | 'alt' | 'fallback' | 'size' | 'status'
 >;
 
-const meta: Meta<AvatarStoryProps> = {
+/** Identify a person or account beside a name, comment, or menu. */
+const meta = preview.type<{ args: AvatarStoryProps }>().meta({
   component: Avatar,
   parameters: {
     layout: 'centered',
@@ -78,36 +79,36 @@ const meta: Meta<AvatarStoryProps> = {
       },
     },
   },
-} satisfies Meta<AvatarStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<AvatarStoryProps>;
-
-export const basic: Story = {
+/** Use a profile photo for quick recognition in a team interface. */
+export const basic = meta.story({
   args: {
     src: 'https://i.pravatar.cc/150?u=a042581f4e29026704d',
     alt: 'Jason Bourne',
     fallback: 'JB',
   },
-} satisfies Story;
+});
 
-export const with_fallback: Story = {
+/** Use initials when a profile has no image. */
+export const with_fallback = meta.story({
   args: {
     alt: 'Alice Smith',
     fallback: 'AS',
   },
-} satisfies Story;
+});
 
-export const with_broken_image: Story = {
+/** Keep a stable identity marker when a profile image cannot load. */
+export const with_broken_image = meta.story({
   args: {
     src: 'https://broken-link.example.com/avatar.jpg',
     alt: 'Broken Image User',
     fallback: 'BU',
   },
-} satisfies Story;
+});
 
-export const sizes: Story = {
+/** Choose an avatar size to match the density of the surrounding content. */
+export const sizes = meta.story({
   render: (args) => (
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
       <Avatar {...args} size='sm' />
@@ -120,9 +121,10 @@ export const sizes: Story = {
     alt: 'Jane Doe',
     fallback: 'JD',
   },
-} satisfies Story;
+});
 
-export const with_status: Story = {
+/** Show presence alongside a profile photo without adding a separate column. */
+export const with_status = meta.story({
   render: (args) => (
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
       <Avatar {...args} status='online' fallback='ON' />
@@ -135,4 +137,4 @@ export const with_status: Story = {
     src: 'https://i.pravatar.cc/150?u=a04258a2462d826712d',
     alt: 'Status User',
   },
-} satisfies Story;
+});

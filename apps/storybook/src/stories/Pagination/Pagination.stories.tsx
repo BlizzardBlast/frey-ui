@@ -1,6 +1,6 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Pagination, type PaginationProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import preview from '../../../.storybook/preview';
 
 function normalizePositiveInt(
   value: number | undefined,
@@ -36,7 +36,8 @@ type PaginationStoryProps = Pick<
   | 'style'
 >;
 
-const meta: Meta<PaginationStoryProps> = {
+/** Navigate a collection whose results are split into pages. */
+const meta = preview.type<{ args: PaginationStoryProps }>().meta({
   component: Pagination,
   parameters: {
     layout: 'centered',
@@ -201,19 +202,17 @@ const meta: Meta<PaginationStoryProps> = {
       },
     },
   },
-} satisfies Meta<PaginationStoryProps>;
+});
 
-export default meta;
-
-type Story = StoryObj<PaginationStoryProps>;
-
-export const basic: Story = {
+/** Move through a small collection with a link to each page. */
+export const basic = meta.story({
   args: {
     totalPages: 7,
   },
-} satisfies Story;
+});
 
-export const truncated: Story = {
+/** Keep a large page count compact by skipping distant page numbers. */
+export const truncated = meta.story({
   args: {
     totalPages: 24,
     defaultPage: 12,
@@ -221,9 +220,10 @@ export const truncated: Story = {
     boundaryCount: 1,
   },
   render: (args) => <Pagination {...args} />,
-} satisfies Story;
+});
 
-export const controlled: Story = {
+/** Keep the visible page synchronized with the state that fetches records. */
+export const controlled = meta.story({
   args: {
     totalPages: 12,
     defaultPage: 3,
@@ -267,9 +267,10 @@ export const controlled: Story = {
       </div>
     );
   },
-} satisfies Story;
+});
 
-export const custom_labels_and_theme: Story = {
+/** Adapt the previous and next labels to the surrounding navigation and theme. */
+export const custom_labels_and_theme = meta.story({
   args: {
     totalPages: 9,
     defaultPage: 5,
@@ -287,4 +288,4 @@ export const custom_labels_and_theme: Story = {
       }
     />
   ),
-} satisfies Story;
+});
