@@ -94,8 +94,8 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     chromatic:
-      specifier: 18.15.6
-      version: 18.15.6
+      specifier: 18.19.1
+      version: 18.19.1
     clsx:
       specifier: ^2.1.1
       version: 2.1.1
@@ -291,7 +291,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       chromatic:
         specifier: 'catalog:'
-        version: 18.15.6
+        version: 18.19.1
       jsdom:
         specifier: 'catalog:'
         version: 31.0.1
@@ -2109,8 +2109,8 @@ packages:
     resolution: {integrity: sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==}
     engines: {node: ^12.17.0 || ^14.13 || >=16.0.0}
 
-  chromatic@18.15.6:
-    resolution: {integrity: sha512-NK4AmtaT9G/LTtE3AKOZkYKQ2et655SruNStz+ZwMTbEhXm9D80G82Q5kbVFH+K9hicpYgkX0YK+ebjos40jhw==}
+  chromatic@18.19.1:
+    resolution: {integrity: sha512-ejQXqLqce09Wb1SagdT9/lKKD1nntX2g6Y8ZonBl9y8RftjOTgP22lYmQLHJU0dYssGLWt+PjymlQIM4khAIqw==}
     engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
@@ -3651,7 +3651,7 @@ snapshots:
   '@chromatic-com/storybook@5.6.1(storybook@11.0.3(@types/react@19.2.18)(prettier@2.8.8)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))':
     dependencies:
       '@neoconfetti/react': 1.0.0
-      chromatic: 18.15.6
+      chromatic: 18.19.1
       jsonfile: 6.2.1
       storybook: 11.0.3(@types/react@19.2.18)(prettier@2.8.8)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       strip-ansi: 7.2.0
@@ -4842,7 +4842,7 @@ snapshots:
 
   chalk@5.6.2: {}
 
-  chromatic@18.15.6:
+  chromatic@18.19.1:
     dependencies:
       semver: 7.8.1
 
