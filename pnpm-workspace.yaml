@@ -2,7 +2,7 @@ packages:
   - apps/*
   - packages/*
 overrides:
-  valibot: 1.4.2
+  valibot: 1.6.0
 loglevel: debug
 ignoreScripts: true
 minimumReleaseAge: 1440
