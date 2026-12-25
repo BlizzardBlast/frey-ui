@@ -1,5 +1,6 @@
 import { Button, DropdownMenu, type DropdownMenuProps } from 'frey-ui';
 import { useEffect, useState } from 'react';
+import { expect, screen } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 
 type DropdownMenuStoryProps = Pick<
@@ -7,6 +8,7 @@ type DropdownMenuStoryProps = Pick<
   | 'children'
   | 'open'
   | 'defaultOpen'
+  | 'initialFocus'
   | 'onOpenChange'
   | 'placement'
   | 'offset'
@@ -14,7 +16,7 @@ type DropdownMenuStoryProps = Pick<
   | 'closeOnOutsideClick'
 >;
 
-/** Offer a compact menu of commands from a single trigger. */
+/** Offer commands or a single choice from a compact menu. */
 const meta = preview.type<{ args: DropdownMenuStoryProps }>().meta({
   component: DropdownMenu,
   args: { children: null },
@@ -22,6 +24,16 @@ const meta = preview.type<{ args: DropdownMenuStoryProps }>().meta({
     layout: 'centered',
   },
   argTypes: {
+    initialFocus: {
+      control: { type: 'select' },
+      options: ['first', 'selected'],
+      description:
+        'On open, focus the first enabled item or prefer the first enabled checked radio item. With no enabled items, the menu receives focus.',
+      table: {
+        type: { summary: "'first' | 'selected'" },
+        defaultValue: { summary: "'first'" },
+      },
+    },
     placement: {
       control: { type: 'select' },
       options: ['top', 'right', 'bottom', 'left'],
@@ -234,5 +246,68 @@ export const controlled_menu = meta.story({
   },
   args: {
     placement: 'bottom',
+  },
+});
+
+/**
+ * Store the choice outside the menu. Give each RadioGroup an accessible name
+ * and each RadioItem a unique value within its group. Arrows move focus,
+ * Escape cancels, and Enter or Space commits the focused choice.
+ */
+export const controlled_radio_menu = meta.story({
+  args: { initialFocus: 'selected' },
+  render: function InkMenu(args) {
+    const [ink, setInk] = useState('Black');
+    return (
+      <div style={{ display: 'grid', gap: 10, justifyItems: 'center' }}>
+        <DropdownMenu {...args}>
+          <DropdownMenu.Trigger asChild>
+            <Button variant='secondary'>Choose ink</Button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content aria-label='Poster ink'>
+            <DropdownMenu.RadioGroup
+              aria-label='Ink color'
+              value={ink}
+              onValueChange={setInk}
+            >
+              <DropdownMenu.RadioItem value='Black'>
+                Black
+              </DropdownMenu.RadioItem>
+              <DropdownMenu.RadioItem value='Cobalt'>
+                Cobalt
+              </DropdownMenu.RadioItem>
+              <DropdownMenu.RadioItem value='Vermilion'>
+                Vermilion
+              </DropdownMenu.RadioItem>
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.Content>
+        </DropdownMenu>
+        <output aria-label='Current ink'>{ink}</output>
+      </div>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Choose ink' });
+    const ink = canvas.getByRole('status', { name: 'Current ink' });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}{End}{Enter}');
+    await expect(ink).toHaveTextContent('Vermilion');
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    const selected = await screen.findByRole('menuitemradio', {
+      name: 'Vermilion',
+    });
+    await expect(selected).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(
+      screen.getByRole('menuitemradio', { name: 'Cobalt' })
+    ).toHaveFocus();
+    await expect(selected).toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveFocus();
+    await expect(ink).toHaveTextContent('Vermilion');
+    await userEvent.keyboard('{Enter}{ArrowUp} ');
+    await expect(ink).toHaveTextContent('Cobalt');
+    await expect(trigger).toHaveFocus();
   },
 });

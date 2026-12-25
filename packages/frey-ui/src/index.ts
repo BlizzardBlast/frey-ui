@@ -95,6 +95,8 @@ export type {
   DropdownMenuItemProps,
   DropdownMenuPlacement,
   DropdownMenuProps,
+  DropdownMenuRadioGroupProps,
+  DropdownMenuRadioItemProps,
   DropdownMenuTriggerProps,
 } from './DropdownMenu';
 export { default as DropdownMenu } from './DropdownMenu';

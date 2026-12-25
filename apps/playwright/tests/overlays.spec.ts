@@ -309,6 +309,76 @@ test.describe('overlay stories', () => {
     await expect(duplicateItem).toHaveCount(0);
   });
 
+  test.describe('controlled ink menu', () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 620 } });
+
+    test('reopens directly on the checked choice with keyboard, mouse and touch at 200% text', async ({
+      page,
+    }) => {
+      await gotoStory('stories-dropdownmenu--controlled-radio-menu', page);
+      const ink = page.getByRole('status', { name: 'Current ink' });
+      await expect(ink).toHaveText('Cobalt');
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      const trigger = page.getByRole('button', { name: 'Choose ink' });
+      const red = page.getByRole('menuitemradio', { name: 'Vermilion' });
+      const blue = page.getByRole('menuitemradio', { name: 'Cobalt' });
+      const black = page.getByRole('menuitemradio', { name: 'Black' });
+      await trigger.tap();
+      await red.tap();
+      await expect(trigger).toBeFocused();
+      await expect(ink).toHaveText('Vermilion');
+      await page.evaluate(() => {
+        document.addEventListener('focusin', (event) => {
+          const item = event.target;
+          if (
+            item instanceof HTMLElement &&
+            item.getAttribute('role') === 'menuitemradio'
+          ) {
+            document.body.dataset.visits += item.textContent;
+          }
+        });
+      });
+      for (const open of [
+        () => trigger.press('Enter'),
+        () => trigger.click(),
+        () => trigger.tap(),
+      ]) {
+        await page.evaluate(() => {
+          document.body.dataset.visits = '';
+        });
+        await open();
+        await expect(red).toBeFocused();
+        await expect(red).toBeChecked();
+        await expect(black).not.toBeChecked();
+        await expect(page.locator('body')).toHaveAttribute(
+          'data-visits',
+          'Vermilion'
+        );
+        await expect(red).toBeInViewport({ ratio: 0.99 });
+        await page.keyboard.press('ArrowUp');
+        await expect(blue).toBeFocused();
+        await expect(blue).toBeInViewport({ ratio: 0.99 });
+        await expect(blue).not.toBeChecked();
+        await expect(red).toBeChecked();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+        await expect(ink).toHaveText('Vermilion');
+      }
+      await trigger.press('Enter');
+      await checkOpenOverlay(page, page.getByRole('menu'));
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Space');
+      await expect(ink).toHaveText('Cobalt');
+      await expect(trigger).toBeFocused();
+      await trigger.press('Enter');
+      await expect(blue).toBeFocused();
+      await expect(blue).toBeChecked();
+      await page.keyboard.press('Escape');
+    });
+  });
+
   test('tooltip appears on hover and closes on escape', async ({ page }) => {
     await gotoStory('stories-tooltip--basic-tooltip', page);
 

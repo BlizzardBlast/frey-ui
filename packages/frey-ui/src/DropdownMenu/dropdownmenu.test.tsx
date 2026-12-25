@@ -1,11 +1,234 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { createRef } from 'react';
+import { createRef, StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import Button from '../Button';
 import { createMockRect } from '../utils/testUtils';
 import DropdownMenu from './index';
+
+function InkMenu({ onChange }: Readonly<{ onChange: (ink: string) => void }>) {
+  const [ink, setInk] = useState('Black');
+  return (
+    <DropdownMenu initialFocus='selected'>
+      <DropdownMenu.Trigger>Choose ink</DropdownMenu.Trigger>
+      <DropdownMenu.Content aria-label='Poster ink'>
+        <DropdownMenu.RadioGroup
+          aria-label='Ink color'
+          value={ink}
+          onValueChange={(next) => {
+            onChange(next);
+            setInk(next);
+          }}
+        >
+          {['Black', 'Cobalt', 'Vermilion'].map((color) => (
+            <DropdownMenu.RadioItem key={color} value={color}>
+              {color}
+            </DropdownMenu.RadioItem>
+          ))}
+        </DropdownMenu.RadioGroup>
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
+}
+
+const choice = (name: string) => screen.getByRole('menuitemradio', { name });
+
+describe('DropdownMenu radio choices', () => {
+  it.each(['{Enter}', ' '])(
+    'separates navigation from selection and activates once with %s',
+    async (key) => {
+      const user = userEvent.setup();
+      const change = vi.fn();
+      render(
+        <StrictMode>
+          <InkMenu onChange={change} />
+        </StrictMode>
+      );
+      const trigger = screen.getByRole('button', { name: 'Choose ink' });
+      await user.click(trigger);
+      await user.click(choice('Vermilion'));
+      expect(trigger).toHaveFocus();
+      expect(change.mock.calls).toEqual([['Vermilion']]);
+
+      await user.keyboard('{Enter}');
+      expect(choice('Vermilion')).toHaveFocus();
+      expect(choice('Vermilion')).toBeChecked();
+      expect(choice('Black')).toHaveAttribute('aria-checked', 'false');
+      await user.keyboard('{ArrowUp}');
+      expect(choice('Cobalt')).toHaveFocus();
+      expect(choice('Cobalt')).not.toBeChecked();
+      expect(choice('Vermilion')).toBeChecked();
+      await user.keyboard('{Escape}');
+      expect(trigger).toHaveFocus();
+      await user.keyboard(' ');
+      expect(choice('Vermilion')).toHaveFocus();
+      await user.keyboard(`{ArrowUp}${key}`);
+      expect(trigger).toHaveFocus();
+      await user.click(trigger);
+      expect(choice('Cobalt')).toHaveFocus();
+      expect(choice('Cobalt')).toBeChecked();
+      await user.keyboard(key);
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(trigger).toHaveFocus();
+      expect(change.mock.calls).toEqual([['Vermilion'], ['Cobalt']]);
+    }
+  );
+
+  it('takes the latest controlled selection only at opening, scoped by group and DOM order', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const onSelect = vi.fn();
+    const onClick = vi.fn();
+    const groupRef = createRef<HTMLDivElement>();
+    const itemRef = createRef<HTMLButtonElement>();
+    const menu = (
+      open: boolean,
+      value: string,
+      initialFocus: 'first' | 'selected' = 'selected'
+    ) => (
+      <DropdownMenu open={open} initialFocus={initialFocus}>
+        <DropdownMenu.Trigger>Options</DropdownMenu.Trigger>
+        <DropdownMenu.Content>
+          <DropdownMenu.Item>Reset</DropdownMenu.Item>
+          <DropdownMenu.RadioGroup
+            aria-label='Ink'
+            ref={groupRef}
+            value={value}
+            onValueChange={onValueChange}
+          >
+            <DropdownMenu.RadioItem
+              value='red'
+              ref={itemRef}
+              onSelect={onSelect}
+              onClick={onClick}
+            >
+              Red ink
+            </DropdownMenu.RadioItem>
+            <DropdownMenu.RadioItem value='blue'>
+              Blue ink
+            </DropdownMenu.RadioItem>
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.RadioGroup
+            aria-label='Paper'
+            value='red'
+            onValueChange={onValueChange}
+          >
+            <DropdownMenu.RadioItem value='red'>
+              Red paper
+            </DropdownMenu.RadioItem>
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Content>
+      </DropdownMenu>
+    );
+    const { rerender } = render(menu(false, 'red'));
+    rerender(menu(false, 'blue'));
+    rerender(menu(true, 'blue'));
+    await waitFor(() => expect(choice('Blue ink')).toHaveFocus());
+    expect(groupRef.current).toBe(screen.getByRole('group', { name: 'Ink' }));
+    expect(itemRef.current).toBe(choice('Red ink'));
+    expect(choice('Red paper')).toBeChecked();
+    await user.keyboard('{End}');
+    rerender(menu(true, 'red', 'first'));
+    expect(choice('Red paper')).toHaveFocus();
+    expect(choice('Red ink')).toBeChecked();
+    expect(choice('Blue ink')).not.toBeChecked();
+    await user.click(choice('Red ink'));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(choice('Red ink')).toHaveFocus();
+    rerender(menu(false, 'red'));
+    expect(screen.getByText('Options')).toHaveFocus();
+  });
+
+  it.each(['disabled', 'missing', 'default'])(
+    'starts on an enabled action for the %s fallback',
+    async (value) => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+      render(
+        <DropdownMenu
+          defaultOpen
+          initialFocus={value === 'default' ? undefined : 'selected'}
+        >
+          <DropdownMenu.Trigger>Options</DropdownMenu.Trigger>
+          <DropdownMenu.Content>
+            <DropdownMenu.Item disabled>Unavailable</DropdownMenu.Item>
+            <DropdownMenu.Item>Reset</DropdownMenu.Item>
+            <DropdownMenu.RadioGroup
+              aria-label='Color'
+              value={value}
+              onValueChange={onValueChange}
+            >
+              <DropdownMenu.RadioItem value='disabled' disabled>
+                Disabled
+              </DropdownMenu.RadioItem>
+              <DropdownMenu.RadioItem value='default'>
+                Default
+              </DropdownMenu.RadioItem>
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.Content>
+        </DropdownMenu>
+      );
+      await waitFor(() => expect(screen.getByText('Reset')).toHaveFocus());
+      await user.keyboard('{ArrowDown}');
+      expect(choice('Default')).toHaveFocus();
+      await user.keyboard('{Home}');
+      expect(screen.getByText('Reset')).toHaveFocus();
+      await user.click(choice('Disabled'));
+      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('menu')).toBeVisible();
+    }
+  );
+
+  it('focuses an all-disabled menu so Escape still works', async () => {
+    const user = userEvent.setup();
+    render(
+      <DropdownMenu defaultOpen initialFocus='selected'>
+        <DropdownMenu.Trigger>Options</DropdownMenu.Trigger>
+        <DropdownMenu.Content>
+          <DropdownMenu.RadioGroup
+            aria-label='Color'
+            value='red'
+            onValueChange={vi.fn()}
+          >
+            <DropdownMenu.RadioItem value='red' disabled>
+              Red
+            </DropdownMenu.RadioItem>
+          </DropdownMenu.RadioGroup>
+        </DropdownMenu.Content>
+      </DropdownMenu>
+    );
+    await waitFor(() => expect(screen.getByRole('menu')).toHaveFocus());
+    await user.keyboard('{Escape}');
+    expect(screen.getByText('Options')).toHaveFocus();
+  });
+
+  it('rejects ungrouped and duplicate radio values', () => {
+    expect(() => render(<DropdownMenu.RadioItem value='one' />)).toThrow(
+      /must be wrapped/
+    );
+    expect(() =>
+      render(
+        <DropdownMenu defaultOpen>
+          <DropdownMenu.Content>
+            <DropdownMenu.RadioGroup
+              aria-label='Choices'
+              value='one'
+              onValueChange={vi.fn()}
+            >
+              <DropdownMenu.RadioItem value='one'>First</DropdownMenu.RadioItem>
+              <DropdownMenu.RadioItem value='one'>
+                Second
+              </DropdownMenu.RadioItem>
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.Content>
+        </DropdownMenu>
+      )
+    ).toThrow(/must be unique/);
+  });
+});
 
 describe('DropdownMenu', () => {
   it('throws when a compound child is rendered outside DropdownMenu', () => {

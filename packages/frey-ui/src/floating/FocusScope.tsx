@@ -12,6 +12,7 @@ export type FocusScopeProps = FocusGuardLabels & {
   contentRef: React.RefObject<HTMLElement | null>;
   triggerRef: React.RefObject<HTMLElement | null>;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  getInitialFocus?: (content: HTMLElement) => HTMLElement;
   modal?: boolean;
   restoreFocus?: boolean;
 };
@@ -217,11 +218,15 @@ export function FocusScope({
   contentRef,
   triggerRef,
   initialFocusRef,
+  getInitialFocus,
   firstControlLabel = 'Move to first control',
   lastControlLabel = 'Move to last control',
   modal = true,
   restoreFocus = true,
 }: Readonly<FocusScopeProps>): React.JSX.Element {
+  // The opening policy belongs to this mount. Changing a selection must
+  // never restart isolation or take focus from an item being explored.
+  const openingFocus = React.useRef(getInitialFocus);
   const focusFirst = React.useCallback(() => {
     const content = contentRef.current;
     if (!content) return;
@@ -267,7 +272,11 @@ export function FocusScope({
       )
         return;
       if (!content.contains(content.ownerDocument.activeElement)) {
-        focusElement(getInitialFocusTarget(content, initialFocusRef));
+        focusElement(
+          openingFocus.current?.(content) ??
+            getInitialFocusTarget(content, initialFocusRef),
+          !openingFocus.current
+        );
       }
     });
 
