@@ -1,5 +1,13 @@
 # @frey-ui/storybook
 
+## 1.0.14
+
+### Patch Changes
+
+- Updated dependencies [903073c]
+- Updated dependencies [903073c]
+  - frey-ui@1.5.0
+
 ## 1.0.13
 
 ### Patch Changes
