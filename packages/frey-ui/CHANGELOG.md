@@ -1,5 +1,13 @@
 # frey-ui
 
+## 1.4.1
+
+### Patch Changes
+
+- 57bf977: Improve contrast for status text, disabled field labels, table headers, invalid
+  file upload descriptions, and dark-theme buttons. Correct CommandPalette
+  listbox and empty-result semantics while preserving its keyboard interactions.
+
 ## 1.4.0
 
 ### Minor Changes

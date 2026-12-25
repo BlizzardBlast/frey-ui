@@ -1,5 +1,11 @@
 # @frey-ui/playwright
 
+## 1.0.10
+
+### Patch Changes
+
+- @frey-ui/storybook@1.0.13
+
 ## 1.0.9
 
 ### Patch Changes
