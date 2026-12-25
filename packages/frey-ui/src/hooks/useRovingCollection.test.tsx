@@ -102,6 +102,21 @@ describe('useRovingCollection', () => {
     collection.registerItem('second', second);
     collection.registerItem('first', first);
 
+    const disabled = createFocusableButton('Disabled');
+    collection.registerItem('disabled', disabled, { disabled: true });
+    const hidden = createFocusableButton('Hidden');
+    hidden.hidden = true;
+    collection.registerItem('hidden', hidden);
+    const nativeDisabled = createFocusableButton('Native disabled');
+    nativeDisabled.disabled = true;
+    collection.registerItem('native-disabled', nativeDisabled);
+    collection.registerItem('detached', document.createElement('button'));
+    collection.registerItem('missing', null);
+    expect(collection.getEnabledElements()).toEqual([first, second]);
+    expect(document.body).toHaveFocus();
+    document.body.prepend(second);
+    expect(collection.getEnabledElements()).toEqual([second, first]);
+    document.body.prepend(first);
     expect(collection.focusFirst()).toBe('first');
     expect(collection.focusLast()).toBe('second');
   });

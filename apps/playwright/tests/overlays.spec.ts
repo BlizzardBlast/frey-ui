@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { getOutlineGeometry } from './focus-geometry.js';
 
@@ -10,6 +11,16 @@ async function gotoStory(storyId: string, page: Page) {
     'data-theme',
     /^(light|dark)$/
   );
+}
+
+async function checkOpenOverlay(page: Page, overlay: Locator) {
+  await getSettledBox(overlay);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(
+    results.violations.map(({ id, nodes }) => [id, nodes.map((n) => n.target)])
+  ).toEqual([]);
 }
 
 type ElementBox = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
@@ -164,74 +175,76 @@ test.describe('overlay stories', () => {
     expectViewportContainment(rightOverlayBox, { width: 480, height: 320 });
   });
 
-  test('popover focus scope hides outside content, traps focus, and restores the trigger', async ({
-    page,
-  }) => {
-    await gotoStory('stories-popover--basic-popover', page);
-    await page.evaluate(() => {
-      const liveRegion = document.createElement('div');
-      liveRegion.id = 'overlay-live-region';
-      liveRegion.setAttribute('aria-live', 'polite');
-      liveRegion.textContent = 'Live overlay updates';
-      document.body.append(liveRegion);
-      const outsideButton = document.createElement('button');
-      outsideButton.id = 'popover-outside-target';
-      outsideButton.style.position = 'fixed';
-      outsideButton.style.left = '4px';
-      outsideButton.style.top = '4px';
-      outsideButton.textContent = 'Outside popover target';
-      document.body.append(outsideButton);
+  for (const overlay of [
+    { story: 'stories-popover--basic-popover', type: 'dialog' },
+    { story: 'stories-dropdownmenu--basic-menu', type: 'menu' },
+  ]) {
+    test(`${overlay.type} isolates background controls, wraps Tab and restores focus on dismissal`, async ({
+      page,
+    }) => {
+      await gotoStory(overlay.story, page);
+      const trigger = page.locator(`button[aria-haspopup="${overlay.type}"]`);
+      const before = await page.locator('[inert]').count();
+      await page.evaluate(() => {
+        const background = document.createElement('div');
+        background.style.cssText = 'position:fixed;top:4px;left:4px';
+        background.innerHTML =
+          '<button type="button">Outside target</button><a href="#target">Outside link</a><output>Updates</output>';
+        background.id = 'background';
+        document.body.append(background);
+      });
+      const outsideTarget = page.locator('#background button');
+      const point = await getSettledBox(outsideTarget);
+      await trigger.click();
+      const content = await getControlledOverlay(trigger, page);
+      const first =
+        overlay.type === 'menu'
+          ? page.getByRole('menuitem', { name: 'Rename' })
+          : content;
+      const last =
+        overlay.type === 'menu'
+          ? page.getByRole('menuitem', { name: 'Delete project' })
+          : content;
+      await expect(first).toBeFocused();
+      await expect(
+        page.locator(
+          '[data-frey-focus-guard][aria-hidden="true"][tabindex="-1"]'
+        )
+      ).toHaveCount(2);
+      expect(await trigger.evaluate((el) => !!el.closest('[inert]'))).toBe(
+        true
+      );
+      for (const control of [outsideTarget, page.locator('#background a')]) {
+        await control.evaluate((el) => el.focus());
+        await expect(first).toBeFocused();
+      }
+      await expect(
+        page.getByRole('status').filter({ hasText: 'Updates' })
+      ).toBeVisible();
+      await page.keyboard.press('Shift+Tab');
+      await expect(last).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(first).toBeFocused();
+      await checkOpenOverlay(page, content);
+      await page.keyboard.press('Escape');
+      await expect(content).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+
+      await trigger.click();
+      await expect(first).toBeFocused();
+      // A locator click cannot hit inert controls. Use real page coordinates.
+      await page.mouse.click(
+        point.x + point.width / 2,
+        point.y + point.height / 2
+      );
+      await expect(content).toHaveCount(0);
+      await expect(outsideTarget).toBeFocused();
+      await expect(page.locator('[inert]')).toHaveCount(before);
+      await expect(
+        page.locator('[data-frey-portal], [data-frey-focus-guard]')
+      ).toHaveCount(0);
     });
-    const trigger = page.locator('button[aria-haspopup="dialog"]');
-
-    await trigger.click();
-    const content = await getControlledOverlay(trigger, page);
-    await expect(content).toBeFocused();
-    const focusGuards = page.locator('[data-frey-focus-guard]');
-    await expect(focusGuards).toHaveCount(2);
-    expect(
-      await focusGuards.evaluateAll((guards) =>
-        guards.map((guard) => ({
-          ariaHidden: guard.getAttribute('aria-hidden'),
-          tagName: guard.tagName,
-        }))
-      )
-    ).toEqual([
-      { ariaHidden: 'true', tagName: 'SPAN' },
-      { ariaHidden: 'true', tagName: 'SPAN' },
-    ]);
-    await expect
-      .poll(() =>
-        trigger.evaluate((element) =>
-          Boolean(element.closest('[aria-hidden="true"]'))
-        )
-      )
-      .toBe(true);
-    await expect(page.locator('#overlay-live-region')).not.toHaveAttribute(
-      'aria-hidden',
-      'true'
-    );
-
-    await page.keyboard.press('Tab');
-    await expect(content).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(content).toHaveCount(0);
-    await expect(trigger).toBeFocused();
-
-    await trigger.click();
-    await expect(await getControlledOverlay(trigger, page)).toBeVisible();
-    const outsideTarget = page.locator('#popover-outside-target');
-    await outsideTarget.click();
-    await expect(page.getByText('Team Access')).toHaveCount(0);
-    await expect(outsideTarget).toBeFocused();
-    await expect
-      .poll(() =>
-        trigger.evaluate(
-          (element) => element.closest('[aria-hidden="true"]') === null
-        )
-      )
-      .toBe(true);
-  });
+  }
 
   test('nested popovers dismiss and restore focus one top layer at a time', async ({
     page,
@@ -246,15 +259,16 @@ test.describe('overlay stories', () => {
       name: 'Open child overlay',
     });
     await childTrigger.click();
+    const parent = page.locator('button[aria-haspopup="dialog"]').first();
+    expect(await parent.evaluate((el) => !!el.closest('[inert]'))).toBe(true);
+    await expect(page.locator('[data-frey-portal][inert]')).toHaveCount(1);
     const childAction = page.getByRole('button', {
       name: 'Child overlay action',
     });
     await expect(childAction).toBeFocused();
     await expect
       .poll(() =>
-        childAction.evaluate(
-          (element) => element.closest('[aria-hidden="true"]') === null
-        )
+        childAction.evaluate((element) => element.closest('[inert]') === null)
       )
       .toBe(true);
 
@@ -264,12 +278,18 @@ test.describe('overlay stories', () => {
       page.getByText('Parent overlay', { exact: true })
     ).toBeVisible();
     await expect(childTrigger).toBeFocused();
+    expect(await parent.evaluate((el) => !!el.closest('[inert]'))).toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(childTrigger).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(page.getByText('Parent overlay', { exact: true })).toHaveCount(
       0
     );
     await expect(parentTrigger).toBeFocused();
+    await expect(
+      page.locator('[data-frey-portal], [data-frey-focus-guard], [inert]')
+    ).toHaveCount(0);
   });
 
   test('dropdown menu supports keyboard navigation', async ({ page }) => {
@@ -289,48 +309,74 @@ test.describe('overlay stories', () => {
     await expect(duplicateItem).toHaveCount(0);
   });
 
-  test('dropdown menu traps Tab, hides outside content, and restores focus for both dismissals', async ({
-    page,
-  }) => {
-    await gotoStory('stories-dropdownmenu--basic-menu', page);
-    await page.evaluate(() => {
-      const outsideButton = document.createElement('button');
-      outsideButton.id = 'menu-outside-target';
-      outsideButton.style.position = 'fixed';
-      outsideButton.style.left = '4px';
-      outsideButton.style.top = '4px';
-      outsideButton.textContent = 'Outside menu target';
-      document.body.append(outsideButton);
+  test.describe('controlled ink menu', () => {
+    test.use({ hasTouch: true, viewport: { width: 320, height: 620 } });
+
+    test('reopens directly on the checked choice with keyboard, mouse and touch at 200% text', async ({
+      page,
+    }) => {
+      await gotoStory('stories-dropdownmenu--controlled-radio-menu', page);
+      const ink = page.getByRole('status', { name: 'Current ink' });
+      await expect(ink).toHaveText('Cobalt');
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      const trigger = page.getByRole('button', { name: 'Choose ink' });
+      const red = page.getByRole('menuitemradio', { name: 'Vermilion' });
+      const blue = page.getByRole('menuitemradio', { name: 'Cobalt' });
+      const black = page.getByRole('menuitemradio', { name: 'Black' });
+      await trigger.tap();
+      await red.tap();
+      await expect(trigger).toBeFocused();
+      await expect(ink).toHaveText('Vermilion');
+      await page.evaluate(() => {
+        document.addEventListener('focusin', (event) => {
+          const item = event.target;
+          if (
+            item instanceof HTMLElement &&
+            item.getAttribute('role') === 'menuitemradio'
+          ) {
+            document.body.dataset.visits += item.textContent;
+          }
+        });
+      });
+      for (const open of [
+        () => trigger.press('Enter'),
+        () => trigger.click(),
+        () => trigger.tap(),
+      ]) {
+        await page.evaluate(() => {
+          document.body.dataset.visits = '';
+        });
+        await open();
+        await expect(red).toBeFocused();
+        await expect(red).toBeChecked();
+        await expect(black).not.toBeChecked();
+        await expect(page.locator('body')).toHaveAttribute(
+          'data-visits',
+          'Vermilion'
+        );
+        await expect(red).toBeInViewport({ ratio: 0.99 });
+        await page.keyboard.press('ArrowUp');
+        await expect(blue).toBeFocused();
+        await expect(blue).toBeInViewport({ ratio: 0.99 });
+        await expect(blue).not.toBeChecked();
+        await expect(red).toBeChecked();
+        await page.keyboard.press('Escape');
+        await expect(trigger).toBeFocused();
+        await expect(ink).toHaveText('Vermilion');
+      }
+      await trigger.press('Enter');
+      await checkOpenOverlay(page, page.getByRole('menu'));
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Space');
+      await expect(ink).toHaveText('Cobalt');
+      await expect(trigger).toBeFocused();
+      await trigger.press('Enter');
+      await expect(blue).toBeFocused();
+      await expect(blue).toBeChecked();
+      await page.keyboard.press('Escape');
     });
-    const trigger = page.locator('button[aria-haspopup="menu"]');
-
-    await trigger.click();
-    const menu = page.getByRole('menu');
-    const rename = page.getByRole('menuitem', { name: 'Rename' });
-    await expect(rename).toBeFocused();
-    await expect
-      .poll(() =>
-        trigger.evaluate((element) =>
-          Boolean(element.closest('[aria-hidden="true"]'))
-        )
-      )
-      .toBe(true);
-
-    for (let index = 0; index < 4; index += 1) {
-      await page.keyboard.press('Tab');
-    }
-    await expect(rename).toBeFocused();
-
-    await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
-    await expect(trigger).toBeFocused();
-
-    await trigger.click();
-    await expect(page.getByRole('menu')).toBeVisible();
-    const outsideTarget = page.locator('#menu-outside-target');
-    await outsideTarget.click();
-    await expect(page.getByRole('menu')).toHaveCount(0);
-    await expect(outsideTarget).toBeFocused();
   });
 
   test('tooltip appears on hover and closes on escape', async ({ page }) => {

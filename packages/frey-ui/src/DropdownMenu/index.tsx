@@ -1,10 +1,7 @@
 import clsx from 'clsx';
 import React, { useEffect, useId, useRef } from 'react';
-import {
-  type DismissReason,
-  useDismissibleLayer,
-} from '../floating/dismissibleLayer';
-import { FocusScope } from '../floating/FocusScope';
+import { useDismissibleLayer } from '../floating/dismissibleLayer';
+import { type FocusGuardLabels, FocusScope } from '../floating/FocusScope';
 import { useFloatingPosition } from '../floating/useFloatingPosition';
 import { useControllableValue } from '../hooks/useControllableState';
 import { useRovingCollection } from '../hooks/useRovingCollection';
@@ -17,6 +14,7 @@ export type DropdownMenuPlacement = 'top' | 'right' | 'bottom' | 'left';
 
 type DropdownMenuContextValue = {
   open: boolean;
+  initialFocus: DropdownMenuProps['initialFocus'];
   onOpenChange: (open: boolean) => void;
   idPrefix: string;
   triggerRef: React.RefObject<HTMLElement | null>;
@@ -41,6 +39,8 @@ function useDropdownMenuContext() {
 }
 
 export type DropdownMenuProps = {
+  /** On open, prefer the first enabled checked radio item, or start at the first enabled item. */
+  initialFocus?: 'first' | 'selected';
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -59,6 +59,7 @@ type DropdownMenuRootComponent = {
 const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
   open,
   defaultOpen = false,
+  initialFocus = 'first',
   onOpenChange,
   placement = 'bottom',
   offset = 8,
@@ -85,24 +86,18 @@ const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
     alignment: 'start',
     offset,
   });
-  const handleDismiss = React.useCallback(
-    (reason: DismissReason) => {
-      handleOpenChange(false);
-      if (reason === 'escape') triggerRef.current?.focus();
-    },
-    [handleOpenChange, triggerRef]
-  );
   useDismissibleLayer({
     open: currentOpen,
     referenceRef: triggerRef,
     floatingRef,
     closeOnEscape,
     closeOnOutsidePointerDown: closeOnOutsideClick,
-    onDismiss: handleDismiss,
+    onDismiss: () => handleOpenChange(false),
   });
   const contextValue = React.useMemo(
     () => ({
       open: currentOpen,
+      initialFocus,
       onOpenChange: handleOpenChange,
       idPrefix,
       triggerRef,
@@ -114,6 +109,7 @@ const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
     }),
     [
       currentOpen,
+      initialFocus,
       handleOpenChange,
       idPrefix,
       triggerRef,
@@ -196,7 +192,8 @@ const DropdownMenuTrigger: DropdownMenuTriggerComponent = React.forwardRef<
 });
 DropdownMenuTrigger.displayName = 'DropdownMenu.Trigger';
 
-export type DropdownMenuContentProps = React.HTMLAttributes<HTMLDivElement>;
+export type DropdownMenuContentProps = React.HTMLAttributes<HTMLDivElement> &
+  FocusGuardLabels;
 
 type DropdownMenuContentComponent = React.ForwardRefExoticComponent<
   Readonly<DropdownMenuContentProps> & React.RefAttributes<HTMLDivElement>
@@ -205,9 +202,13 @@ type DropdownMenuContentComponent = React.ForwardRefExoticComponent<
 const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
   HTMLDivElement,
   Readonly<DropdownMenuContentProps>
->(function DropdownMenuContent({ className, style, children, ...props }, ref) {
+>(function DropdownMenuContent(
+  { className, style, children, firstControlLabel, lastControlLabel, ...props },
+  ref
+) {
   const {
     open,
+    initialFocus,
     idPrefix,
     triggerRef,
     floatingRef,
@@ -216,10 +217,16 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
     menuItems,
   } = useDropdownMenuContext();
 
-  useEffect(() => {
-    if (!open) return;
-    menuItems.focusFirst();
-  }, [open, menuItems]);
+  const getInitialFocus = (content: HTMLElement) => {
+    const items = menuItems.getEnabledElements();
+    const selected =
+      initialFocus === 'selected'
+        ? items.find((item) =>
+            item.matches('[role="menuitemradio"][aria-checked="true"]')
+          )
+        : undefined;
+    return selected ?? items[0] ?? content;
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const targetElement =
@@ -258,7 +265,13 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
 
   return (
     <Portal>
-      <FocusScope contentRef={floatingRef} triggerRef={triggerRef}>
+      <FocusScope
+        contentRef={floatingRef}
+        triggerRef={triggerRef}
+        firstControlLabel={firstControlLabel}
+        lastControlLabel={lastControlLabel}
+        getInitialFocus={getInitialFocus}
+      >
         <div
           id={`${idPrefix}-menu`}
           role='menu'
@@ -296,10 +309,10 @@ const DropdownMenuItem: DropdownMenuItemComponent = React.forwardRef<
   HTMLButtonElement,
   Readonly<DropdownMenuItemProps>
 >(function DropdownMenuItem(
-  { disabled, destructive, onSelect, className, children, ...props },
+  { disabled, destructive, onSelect, onClick, className, children, ...props },
   ref
 ) {
-  const { onOpenChange, triggerRef, menuItems } = useDropdownMenuContext();
+  const { onOpenChange, menuItems } = useDropdownMenuContext();
   const itemRef = useRef<HTMLButtonElement | null>(null);
   const itemId = useId();
   const mergedRef = mergeRefs(ref, itemRef);
@@ -317,9 +330,8 @@ const DropdownMenuItem: DropdownMenuItemComponent = React.forwardRef<
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (disabled) return;
     onSelect?.();
-    props.onClick?.(event);
+    onClick?.(event);
     onOpenChange(false);
-    triggerRef.current?.focus();
   };
 
   return (
@@ -342,10 +354,98 @@ const DropdownMenuItem: DropdownMenuItemComponent = React.forwardRef<
 });
 DropdownMenuItem.displayName = 'DropdownMenu.Item';
 
+type RadioGroupValue = {
+  value: string;
+  onValueChange: (value: string) => void;
+};
+
+const RadioGroupContext = React.createContext<
+  (RadioGroupValue & { values: Set<string> }) | null
+>(null);
+
+export type DropdownMenuRadioGroupProps = RadioGroupValue &
+  Omit<React.HTMLAttributes<HTMLDivElement>, 'role'> &
+  ({ 'aria-label': string } | { 'aria-labelledby': string });
+
+const DropdownMenuRadioGroup: React.ForwardRefExoticComponent<
+  DropdownMenuRadioGroupProps & React.RefAttributes<HTMLDivElement>
+> = React.forwardRef<HTMLDivElement, DropdownMenuRadioGroupProps>(
+  function DropdownMenuRadioGroup(
+    { value, onValueChange, children, ...props },
+    ref
+  ) {
+    const [values] = React.useState(() => new Set<string>());
+    const group = React.useMemo(
+      () => ({ value, onValueChange, values }),
+      [value, onValueChange, values]
+    );
+    return (
+      <RadioGroupContext.Provider value={group}>
+        {/* biome-ignore lint/a11y/useSemanticElements: group menuitemradio commands within a menu without a form fieldset. */}
+        <div {...props} ref={ref} role='group'>
+          {children}
+        </div>
+      </RadioGroupContext.Provider>
+    );
+  }
+);
+DropdownMenuRadioGroup.displayName = 'DropdownMenu.RadioGroup';
+
+export type DropdownMenuRadioItemProps = Omit<
+  DropdownMenuItemProps,
+  'value' | 'role' | 'aria-checked' | 'onSelect'
+> & {
+  /** Unique within this RadioGroup. */
+  value: string;
+  onSelect?: () => void;
+};
+
+const DropdownMenuRadioItem: React.ForwardRefExoticComponent<
+  DropdownMenuRadioItemProps & React.RefAttributes<HTMLButtonElement>
+> = React.forwardRef<HTMLButtonElement, DropdownMenuRadioItemProps>(
+  function DropdownMenuRadioItem({ value, onSelect, ...props }, ref) {
+    const group = React.useContext(RadioGroupContext);
+    if (!group) {
+      throw new Error(
+        'DropdownMenu.RadioItem must be wrapped in <DropdownMenu.RadioGroup>'
+      );
+    }
+    const { values } = group;
+    useEffect(() => {
+      if (values.has(value)) {
+        throw new Error(
+          'DropdownMenu.RadioItem values must be unique within a RadioGroup'
+        );
+      }
+      values.add(value);
+      return () => {
+        values.delete(value);
+      };
+    }, [values, value]);
+    const checked = group.value === value;
+    return (
+      <DropdownMenuItem
+        {...props}
+        ref={ref}
+        role='menuitemradio'
+        aria-checked={checked}
+        value={value}
+        onSelect={() => {
+          onSelect?.();
+          if (!checked) group.onValueChange(value);
+        }}
+      />
+    );
+  }
+);
+DropdownMenuRadioItem.displayName = 'DropdownMenu.RadioItem';
+
 type DropdownMenuComponent = typeof DropdownMenuRoot & {
   Trigger: typeof DropdownMenuTrigger;
   Content: typeof DropdownMenuContent;
   Item: typeof DropdownMenuItem;
+  RadioGroup: typeof DropdownMenuRadioGroup;
+  RadioItem: typeof DropdownMenuRadioItem;
 };
 
 export const DropdownMenu: DropdownMenuComponent = Object.assign(
@@ -354,6 +454,8 @@ export const DropdownMenu: DropdownMenuComponent = Object.assign(
     Trigger: DropdownMenuTrigger,
     Content: DropdownMenuContent,
     Item: DropdownMenuItem,
+    RadioGroup: DropdownMenuRadioGroup,
+    RadioItem: DropdownMenuRadioItem,
   }
 );
 

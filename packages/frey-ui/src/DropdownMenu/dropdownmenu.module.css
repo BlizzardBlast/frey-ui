@@ -1,7 +1,11 @@
 .dropdown_menu {
   position: fixed;
   z-index: 55;
-  min-width: 12rem;
+  box-sizing: border-box;
+  min-width: min(12rem, 100vw - 16px);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   margin: 0;
   padding: 0.25rem;
   border: 1px solid var(--frey-color-border, #d1d5db);
@@ -42,6 +46,23 @@
 .dropdown_menu_item:disabled {
   color: var(--frey-color-text-muted, #9ca3af);
   cursor: not-allowed;
+}
+
+.dropdown_menu_item[role='menuitemradio'] {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.dropdown_menu_item[role='menuitemradio'][aria-checked='true']::after {
+  content: '';
+  flex: none;
+  margin-inline-start: auto;
+  width: 0.75em;
+  height: 0.4em;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
 }
 
 .dropdown_menu_item_destructive {

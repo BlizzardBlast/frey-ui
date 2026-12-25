@@ -13,9 +13,11 @@ type RovingItem = {
 
 type OrderedRovingItem = RovingItem & {
   id: string;
+  element: HTMLElement;
 };
 
 export type RovingCollection = {
+  getEnabledElements: () => HTMLElement[];
   registerItem: (
     id: string,
     element: HTMLElement | null,
@@ -30,7 +32,7 @@ export type RovingCollection = {
 };
 
 function sortByDomOrder(a: OrderedRovingItem, b: OrderedRovingItem) {
-  if (!a.element || !b.element || a.element === b.element) return 0;
+  if (a.element === b.element) return 0;
   if (typeof Node === 'undefined') return 0;
 
   const position = a.element.compareDocumentPosition(b.element);
@@ -71,8 +73,13 @@ export function useRovingCollection(): RovingCollection {
   const getOrderedEnabledItems = React.useCallback((): OrderedRovingItem[] => {
     return Array.from(itemsRef.current.entries())
       .map(([id, item]) => ({ id, ...item }))
-      .filter((item) => {
-        return item.element?.isConnected && !item.disabled;
+      .filter((item): item is OrderedRovingItem => {
+        return Boolean(
+          item.element?.isConnected &&
+            !item.disabled &&
+            !item.element.matches(':disabled') &&
+            !item.element.closest('[inert], [hidden]')
+        );
       })
       .sort(sortByDomOrder);
   }, []);
@@ -87,6 +94,11 @@ export function useRovingCollection(): RovingCollection {
       target.element.focus();
       return target.id;
     },
+    [getOrderedEnabledItems]
+  );
+
+  const getEnabledElements = React.useCallback(
+    () => getOrderedEnabledItems().map((item) => item.element),
     [getOrderedEnabledItems]
   );
 
@@ -153,6 +165,7 @@ export function useRovingCollection(): RovingCollection {
 
   return React.useMemo(
     () => ({
+      getEnabledElements,
       registerItem,
       unregisterItem,
       focusNext,
@@ -162,6 +175,7 @@ export function useRovingCollection(): RovingCollection {
       findItemIdByElement,
     }),
     [
+      getEnabledElements,
       registerItem,
       unregisterItem,
       focusNext,

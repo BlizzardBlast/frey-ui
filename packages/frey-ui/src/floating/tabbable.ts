@@ -1,4 +1,4 @@
-const focusableSelector = [
+export const focusableSelector: string = [
   'a[href]',
   'area[href]',
   'button',
