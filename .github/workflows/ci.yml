@@ -20,8 +20,6 @@ jobs:
           fetch-depth: 0
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        with:
-          version: "11.20.0"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -29,6 +27,12 @@ jobs:
           cache: "pnpm"
 
       - run: pnpm install --frozen-lockfile
+
+      - name: Validate pending changesets
+        run: |
+          # On PRs checkout leaves HEAD detached, but Changesets compares against local main.
+          git show-ref --verify --quiet refs/heads/main || git branch main origin/main
+          pnpm exec changeset status --verbose --allow-no-changes
 
       - name: Run affected lint, type checking, and builds
         run: pnpm turbo run lint typecheck build --affected

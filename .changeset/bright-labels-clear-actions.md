@@ -1,6 +1,6 @@
 ---
-
-## 'frey-ui': patch
+'frey-ui': patch
+---
 
 Improve contrast for status text, disabled field labels, table headers, invalid
 file upload descriptions, and dark-theme buttons. Correct CommandPalette
