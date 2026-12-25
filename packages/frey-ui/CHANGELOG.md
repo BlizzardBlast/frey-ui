@@ -1,5 +1,20 @@
 # frey-ui
 
+## 1.5.0
+
+### Minor Changes
+
+- 903073c: Add controlled DropdownMenu.RadioGroup and DropdownMenu.RadioItem choices.
+  Use `initialFocus="selected"` to open on the first enabled checked choice.
+  The default still focuses the first enabled item.
+
+### Patch Changes
+
+- 903073c: Keep background controls inert while a DropdownMenu or Popover is open. Restore
+  each layer before returning focus, preserve live announcements, and give Safari
+  focus guards directional names. Customize the names with `firstControlLabel`
+  and `lastControlLabel` on Content.
+
 ## 1.4.1
 
 ### Patch Changes
