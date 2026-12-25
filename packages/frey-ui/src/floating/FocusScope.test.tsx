@@ -145,6 +145,8 @@ describe('FocusScope', () => {
     guards.forEach((guard) => {
       expect(guard.tagName).toBe('SPAN');
       expect(guard).toHaveAttribute('aria-hidden', 'true');
+      expect(guard.tabIndex).toBe(-1);
+      expect(guard).not.toHaveAttribute('aria-label');
       expect(guard).not.toHaveAttribute('role');
     });
   });
@@ -155,7 +157,12 @@ describe('FocusScope', () => {
       'Apple Computer, Inc.'
     );
 
-    render(<FocusScopeFixture />);
+    render(
+      <FocusScopeFixture>
+        <button type='button'>First</button>
+        <button type='button'>Last</button>
+      </FocusScopeFixture>
+    );
 
     const guards = document.querySelectorAll<HTMLElement>(
       '[data-frey-focus-guard]'
@@ -163,9 +170,16 @@ describe('FocusScope', () => {
     expect(guards).toHaveLength(2);
     guards.forEach((guard) => {
       expect(guard.tagName).toBe('SPAN');
+      expect(guard.tabIndex).toBe(0);
       expect(guard).toHaveAttribute('role', 'button');
       expect(guard).not.toHaveAttribute('aria-hidden');
     });
+    expect(guards[0]).toHaveAccessibleName('Move to last control');
+    guards[0].focus();
+    expect(screen.getByText('Last')).toHaveFocus();
+    expect(guards[1]).toHaveAccessibleName('Move to first control');
+    guards[1].focus();
+    expect(screen.getByText('First')).toHaveFocus();
   });
 
   it('focuses the first tabbable element and loops Tab in both directions', async () => {
@@ -422,7 +436,7 @@ describe('FocusScope', () => {
     );
   });
 
-  it('hides outside content while preserving live regions and restores attributes', async () => {
+  it('isolates outside content while preserving live regions and existing attributes', async () => {
     const script = document.createElement('script');
     const style = document.createElement('style');
     const status = document.createElement('div');
@@ -430,20 +444,28 @@ describe('FocusScope', () => {
     const output = document.createElement('output');
     status.setAttribute('role', 'status');
     alert.setAttribute('role', 'alert');
-    document.body.append(script, style, status, alert, output);
+    const existing = document.createElement('section');
+    existing.setAttribute('inert', 'inert');
+    existing.setAttribute('aria-hidden', 'true');
+    document.body.append(script, style, status, alert, output, existing);
     const { rerender } = render(<FocusScopeFixture />);
     const outside = screen.getByTestId('outside');
     const liveRegion = screen.getByText('Live updates');
 
-    await waitFor(() => expect(outside).toHaveAttribute('aria-hidden', 'true'));
-    expect(liveRegion).not.toHaveAttribute('aria-hidden', 'true');
-    expect(script).not.toHaveAttribute('aria-hidden');
-    expect(style).not.toHaveAttribute('aria-hidden');
-    expect(status).not.toHaveAttribute('aria-hidden');
-    expect(alert).not.toHaveAttribute('aria-hidden');
-    expect(output).not.toHaveAttribute('aria-hidden');
+    expect(outside).toHaveAttribute('inert');
+    expect(outside).toHaveAttribute('aria-hidden', 'false');
+    const added = document.createElement('button');
+    document.body.append(added);
+    await waitFor(() => expect(added).toHaveAttribute('inert'));
+    for (const node of [script, style, liveRegion, status, alert, output]) {
+      expect(node.closest('[inert], [aria-hidden="true"]')).toBeNull();
+    }
 
     rerender(<FocusScopeFixture open={false} />);
+    expect(outside).not.toHaveAttribute('inert');
+    expect(added).not.toHaveAttribute('inert');
+    expect(existing).toHaveAttribute('inert', 'inert');
+    expect(existing).toHaveAttribute('aria-hidden', 'true');
     await waitFor(() =>
       expect(outside).toHaveAttribute('aria-hidden', 'false')
     );
@@ -458,6 +480,7 @@ describe('FocusScope', () => {
 
     const action = screen.getByRole('button', { name: 'Non-modal action' });
     await waitFor(() => expect(action).toHaveFocus());
+    expect(screen.getByTestId('outside').closest('[inert]')).toBeNull();
     expect(screen.getByTestId('outside')).toHaveAttribute(
       'aria-hidden',
       'false'
@@ -504,9 +527,9 @@ describe('FocusScope', () => {
     );
     const root = container;
 
-    await waitFor(() => expect(root).toHaveAttribute('aria-hidden', 'true'));
+    await waitFor(() => expect(root).toHaveAttribute('inert'));
     unmount();
-    expect(root).not.toHaveAttribute('aria-hidden');
+    expect(root).not.toHaveAttribute('inert');
   });
 
   it('restores focus to the trigger after unmounting', async () => {
@@ -568,22 +591,25 @@ describe('FocusScope', () => {
     expect(focusTrigger).toHaveBeenCalled();
   });
 
-  it('reference-counts ARIA hiding across nested scope cleanup', async () => {
+  it('keeps only the top layer interactive when nested scopes mount together', async () => {
     const { rerender } = render(<NestedFocusScopes childOpen parentOpen />);
     const outsideBoundary = screen.getByTestId('nested-boundary');
     const outsideContainer = outsideBoundary.parentElement as HTMLElement;
-    await waitFor(() =>
-      expect(outsideContainer).toHaveAttribute('aria-hidden', 'true')
-    );
-    expect(
-      screen.getByText('Child content').closest('[data-frey-portal="true"]')
-    ).not.toHaveAttribute('aria-hidden', 'true');
+    const trigger = screen.getByText('Child trigger');
+    const child = screen.getByText('Child content');
+    await waitFor(() => expect(child).toHaveFocus());
+    expect(child.closest('[inert]')).toBeNull();
+    expect(trigger.closest('[inert]')).not.toBeNull();
+    expect(outsideContainer).toHaveAttribute('inert');
 
     rerender(<NestedFocusScopes childOpen={false} parentOpen />);
-    expect(outsideContainer).toHaveAttribute('aria-hidden', 'true');
+    expect(outsideContainer).toHaveAttribute('inert');
+    expect(trigger.closest('[inert]')).toBeNull();
+    expect(trigger).toHaveFocus();
 
     rerender(<NestedFocusScopes childOpen={false} parentOpen={false} />);
-    expect(outsideContainer).not.toHaveAttribute('aria-hidden');
+    expect(outsideContainer).not.toHaveAttribute('inert');
+    expect(screen.getByText('Parent trigger')).toHaveFocus();
   });
 
   it('does not steal focus from an outside pointer target during closure', async () => {
@@ -603,17 +629,64 @@ describe('FocusScope', () => {
     expect(outside).toHaveFocus();
   });
 
-  it('restores outside ARIA state after React Strict Mode cleanup', async () => {
+  it.each([true, false])(
+    'resolves retargeted presses after removing inert (disabled = %s)',
+    async (disabled) => {
+      const { rerender } = render(<FocusScopeFixture>Menu</FocusScopeFixture>);
+      const outside = screen.getByTestId('outside') as HTMLButtonElement;
+      outside.disabled = disabled;
+      const menu = screen.getByText('Menu');
+      await waitFor(() => expect(menu).toHaveFocus());
+      // Mutations within the active scope do not change outside isolation.
+      menu.append(document.createElement('span'));
+      await Promise.resolve();
+      expect(outside).toHaveAttribute('inert');
+      const hitTest = vi.fn(() => {
+        expect(outside.closest('[inert]')).toBeNull();
+        return outside;
+      });
+      Object.defineProperty(document, 'elementFromPoint', {
+        configurable: true,
+        value: hitTest,
+      });
+      try {
+        document.body.addEventListener(
+          'pointerdown',
+          () => rerender(<FocusScopeFixture open={false} />),
+          { once: true }
+        );
+        // Dispatch natively so the rerender commits within the pointer event.
+        document.body.dispatchEvent(
+          new PointerEvent('pointerdown', {
+            bubbles: true,
+            button: 0,
+            clientX: 10,
+            clientY: 15,
+          })
+        );
+        expect(hitTest).toHaveBeenCalledWith(10, 15);
+        expect(disabled ? screen.getByText('Trigger') : outside).toHaveFocus();
+      } finally {
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      }
+    }
+  );
+
+  it('restores outside state after React Strict Mode cleanup', async () => {
     const { unmount } = render(
       <React.StrictMode>
         <FocusScopeFixture />
       </React.StrictMode>
     );
     const outside = screen.getByTestId('outside');
-    await waitFor(() => expect(outside).toHaveAttribute('aria-hidden', 'true'));
+    await waitFor(() => expect(outside).toHaveAttribute('inert'));
 
     unmount();
 
+    expect(outside).not.toHaveAttribute('inert');
+    expect(
+      document.querySelector('[data-frey-focus-guard], [data-frey-portal]')
+    ).toBeNull();
     expect(outside).toHaveAttribute('aria-hidden', 'false');
   });
 });

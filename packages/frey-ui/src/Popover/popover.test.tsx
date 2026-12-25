@@ -298,6 +298,38 @@ describe('Popover', () => {
     });
   });
 
+  it('supports translated guard labels without forwarding them to the content', () => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    const vendor = vi
+      .spyOn(window.navigator, 'vendor', 'get')
+      .mockReturnValue('Apple Computer, Inc.');
+    try {
+      render(
+        <Popover defaultOpen>
+          <Popover.Trigger>Details</Popover.Trigger>
+          <Popover.Content
+            firstControlLabel='Premier contrôle'
+            lastControlLabel='Dernier contrôle'
+          >
+            Options
+          </Popover.Content>
+        </Popover>
+      );
+      expect(
+        screen.getByRole('button', { name: 'Dernier contrôle' })
+      ).toHaveAttribute('data-frey-focus-guard', 'before');
+      expect(
+        screen.getByRole('button', { name: 'Premier contrôle' })
+      ).toHaveAttribute('data-frey-focus-guard', 'after');
+      expect(screen.getByText('Options')).not.toHaveAttribute(
+        'firstControlLabel'
+      );
+    } finally {
+      vendor.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps controlled state source-of-truth with no local drift', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
@@ -366,8 +398,9 @@ describe('Popover', () => {
       </Popover>
     );
 
-    await waitFor(() => expect(outside).toHaveAttribute('aria-hidden', 'true'));
-    expect(liveRegion).not.toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(outside).toHaveAttribute('inert'));
+    expect(outside).toHaveAttribute('aria-hidden', 'false');
+    expect(liveRegion.closest('[inert], [aria-hidden="true"]')).toBeNull();
 
     rerender(
       <Popover open={false}>
@@ -375,6 +408,7 @@ describe('Popover', () => {
         <Popover.Content>Modal content</Popover.Content>
       </Popover>
     );
+    expect(outside).not.toHaveAttribute('inert');
     expect(outside).toHaveAttribute('aria-hidden', 'false');
 
     outside.remove();

@@ -1,10 +1,7 @@
 import clsx from 'clsx';
 import React, { useEffect, useId, useRef } from 'react';
-import {
-  type DismissReason,
-  useDismissibleLayer,
-} from '../floating/dismissibleLayer';
-import { FocusScope } from '../floating/FocusScope';
+import { useDismissibleLayer } from '../floating/dismissibleLayer';
+import { type FocusGuardLabels, FocusScope } from '../floating/FocusScope';
 import { useFloatingPosition } from '../floating/useFloatingPosition';
 import { useControllableValue } from '../hooks/useControllableState';
 import { useRovingCollection } from '../hooks/useRovingCollection';
@@ -85,25 +82,18 @@ const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
     alignment: 'start',
     offset,
   });
-  const handleDismiss = React.useCallback(
-    (reason: DismissReason) => {
-      handleOpenChange(false);
-      if (reason === 'escape') triggerRef.current?.focus();
-    },
-    [handleOpenChange, triggerRef]
-  );
   useDismissibleLayer({
     open: currentOpen,
     referenceRef: triggerRef,
     floatingRef,
     closeOnEscape,
     closeOnOutsidePointerDown: closeOnOutsideClick,
-    onDismiss: handleDismiss,
+    onDismiss: () => handleOpenChange(false),
   });
   const contextValue = React.useMemo(
     () => ({
       open: currentOpen,
-      onOpenChange: handleOpenChange,
+          onOpenChange: handleOpenChange,
       idPrefix,
       triggerRef,
       floatingRef,
@@ -114,7 +104,7 @@ const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
     }),
     [
       currentOpen,
-      handleOpenChange,
+          handleOpenChange,
       idPrefix,
       triggerRef,
       floatingRef,
@@ -196,7 +186,8 @@ const DropdownMenuTrigger: DropdownMenuTriggerComponent = React.forwardRef<
 });
 DropdownMenuTrigger.displayName = 'DropdownMenu.Trigger';
 
-export type DropdownMenuContentProps = React.HTMLAttributes<HTMLDivElement>;
+export type DropdownMenuContentProps = React.HTMLAttributes<HTMLDivElement> &
+  FocusGuardLabels;
 
 type DropdownMenuContentComponent = React.ForwardRefExoticComponent<
   Readonly<DropdownMenuContentProps> & React.RefAttributes<HTMLDivElement>
@@ -205,10 +196,13 @@ type DropdownMenuContentComponent = React.ForwardRefExoticComponent<
 const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
   HTMLDivElement,
   Readonly<DropdownMenuContentProps>
->(function DropdownMenuContent({ className, style, children, ...props }, ref) {
+>(function DropdownMenuContent(
+  { className, style, children, firstControlLabel, lastControlLabel, ...props },
+  ref
+) {
   const {
     open,
-    idPrefix,
+      idPrefix,
     triggerRef,
     floatingRef,
     setFloating,
@@ -258,7 +252,12 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
 
   return (
     <Portal>
-      <FocusScope contentRef={floatingRef} triggerRef={triggerRef}>
+      <FocusScope
+        contentRef={floatingRef}
+        triggerRef={triggerRef}
+        firstControlLabel={firstControlLabel}
+        lastControlLabel={lastControlLabel}
+      >
         <div
           id={`${idPrefix}-menu`}
           role='menu'
@@ -299,7 +298,7 @@ const DropdownMenuItem: DropdownMenuItemComponent = React.forwardRef<
   { disabled, destructive, onSelect, className, children, ...props },
   ref
 ) {
-  const { onOpenChange, triggerRef, menuItems } = useDropdownMenuContext();
+  const { onOpenChange, menuItems } = useDropdownMenuContext();
   const itemRef = useRef<HTMLButtonElement | null>(null);
   const itemId = useId();
   const mergedRef = mergeRefs(ref, itemRef);
@@ -319,7 +318,6 @@ const DropdownMenuItem: DropdownMenuItemComponent = React.forwardRef<
     onSelect?.();
     props.onClick?.(event);
     onOpenChange(false);
-    triggerRef.current?.focus();
   };
 
   return (

@@ -1,10 +1,7 @@
 import clsx from 'clsx';
 import React, { useId } from 'react';
-import {
-  type DismissReason,
-  useDismissibleLayer,
-} from '../floating/dismissibleLayer';
-import { FocusScope } from '../floating/FocusScope';
+import { useDismissibleLayer } from '../floating/dismissibleLayer';
+import { type FocusGuardLabels, FocusScope } from '../floating/FocusScope';
 import { useFloatingPosition } from '../floating/useFloatingPosition';
 import { useControllableValue } from '../hooks/useControllableState';
 import { mergeRefs } from '../utils/mergeRefs';
@@ -79,20 +76,13 @@ const PopoverRoot: PopoverRootComponent = function Popover({
     alignment: 'center',
     offset,
   });
-  const handleDismiss = React.useCallback(
-    (reason: DismissReason) => {
-      handleOpenChange(false);
-      if (reason === 'escape') triggerRef.current?.focus();
-    },
-    [handleOpenChange, triggerRef]
-  );
   useDismissibleLayer({
     open: currentOpen,
     referenceRef: triggerRef,
     floatingRef,
     closeOnEscape,
     closeOnOutsidePointerDown: closeOnOutsideClick,
-    onDismiss: handleDismiss,
+    onDismiss: () => handleOpenChange(false),
   });
   const contextValue = React.useMemo(
     () => ({
@@ -188,9 +178,10 @@ const PopoverTrigger: PopoverTriggerComponent = React.forwardRef<
 });
 PopoverTrigger.displayName = 'Popover.Trigger';
 
-export type PopoverContentProps = React.HTMLAttributes<HTMLDivElement> & {
-  initialFocusRef?: React.RefObject<HTMLElement | null>;
-};
+export type PopoverContentProps = React.HTMLAttributes<HTMLDivElement> &
+  FocusGuardLabels & {
+    initialFocusRef?: React.RefObject<HTMLElement | null>;
+  };
 
 type PopoverContentComponent = React.ForwardRefExoticComponent<
   Readonly<PopoverContentProps> & React.RefAttributes<HTMLDivElement>
@@ -200,7 +191,15 @@ const PopoverContent: PopoverContentComponent = React.forwardRef<
   HTMLDivElement,
   Readonly<PopoverContentProps>
 >(function PopoverContent(
-  { className, style, children, initialFocusRef, ...props },
+  {
+    className,
+    style,
+    children,
+    initialFocusRef,
+    firstControlLabel,
+    lastControlLabel,
+    ...props
+  },
   ref
 ) {
   const {
@@ -220,6 +219,8 @@ const PopoverContent: PopoverContentComponent = React.forwardRef<
         contentRef={floatingRef}
         triggerRef={triggerRef}
         initialFocusRef={initialFocusRef}
+        firstControlLabel={firstControlLabel}
+        lastControlLabel={lastControlLabel}
       >
         <div
           id={`${idPrefix}-content`}
