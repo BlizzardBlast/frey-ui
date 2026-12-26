@@ -3,7 +3,7 @@ packages:
   - packages/*
 overrides:
   # The Storybook docgen plugin still requests glob 13, which pulls in vulnerable minimatch 10.
-  "@joshwooding/vite-plugin-react-docgen-typescript@0.7.0>glob": 15.0.10
+  "@joshwooding/vite-plugin-react-docgen-typescript@0.7.0>glob": 15.0.15
   valibot: 1.6.0
 loglevel: debug
 ignoreScripts: true
