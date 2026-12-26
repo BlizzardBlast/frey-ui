@@ -97,8 +97,8 @@ catalogs:
       specifier: 5.1.2
       version: 5.1.2
     chromatic:
-      specifier: 18.19.1
-      version: 18.19.1
+      specifier: 19.0.3
+      version: 19.0.3
     clsx:
       specifier: ^2.1.1
       version: 2.1.1
@@ -298,7 +298,7 @@ importers:
         version: 5.1.2(vitest@5.1.2)
       chromatic:
         specifier: 'catalog:'
-        version: 18.19.1
+        version: 19.0.3
       jsdom:
         specifier: 'catalog:'
         version: 31.3.0
@@ -2120,6 +2120,22 @@ packages:
 
   chromatic@18.19.1:
     resolution: {integrity: sha512-ejQXqLqce09Wb1SagdT9/lKKD1nntX2g6Y8ZonBl9y8RftjOTgP22lYmQLHJU0dYssGLWt+PjymlQIM4khAIqw==}
+    engines: {node: '>=22.0.0'}
+    hasBin: true
+    peerDependencies:
+      '@chromatic-com/cypress': ^0.*.* || ^1.0.0
+      '@chromatic-com/playwright': ^0.*.* || ^1.0.0
+      '@chromatic-com/vitest': ^0.*.* || ^1.0.0
+    peerDependenciesMeta:
+      '@chromatic-com/cypress':
+        optional: true
+      '@chromatic-com/playwright':
+        optional: true
+      '@chromatic-com/vitest':
+        optional: true
+
+  chromatic@19.0.3:
+    resolution: {integrity: sha512-PgMMOw6+FG4QVIF6XJ4Wz02SVOJa+su+e0nGlu7Ue0CFuE2GZHchqN1IsKjcpaOgReozVj/kcfN9RV7GlNopdQ==}
     engines: {node: '>=22.0.0'}
     hasBin: true
     peerDependencies:
@@ -4829,6 +4845,10 @@ snapshots:
   character-entities@2.0.2: {}
 
   chromatic@18.19.1:
+    dependencies:
+      semver: 7.8.6
+
+  chromatic@19.0.3:
     dependencies:
       semver: 7.8.6
 
