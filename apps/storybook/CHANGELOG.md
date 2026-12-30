@@ -1,5 +1,12 @@
 # @frey-ui/storybook
 
+## 1.0.15
+
+### Patch Changes
+
+- Updated dependencies [af07cab]
+  - frey-ui@1.5.1
+
 ## 1.0.14
 
 ### Patch Changes
