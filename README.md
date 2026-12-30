@@ -11,7 +11,7 @@ This repository contains the Frey UI component library, Storybook docs app, and 
 ## Requirements
 
 - Node.js `24.23.0` (see `.nvmrc`)
-- pnpm `11.29.1`
+- pnpm `12.31.0`
 
 ## Getting Started
 
