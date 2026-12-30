@@ -88,9 +88,9 @@ function checkTypes(cwd, entries, mode) {
     lines.push(
       common
         ? `import sub${name} = require("frey-ui/${name}");const ${name}=sub${name}.default;`
-        : `import ${name} from "frey-ui/${name}";`
+        : `import ${name} from "frey-ui/${name}";`,
+      `const check${name}:typeof UI.${name}=${name};`
     );
-    lines.push(`const check${name}:typeof UI.${name}=${name};`);
   }
   lines.push(
     'DropdownMenu.Trigger;createElement(Button,{children:"Save",ref:createRef<HTMLButtonElement>()});',
@@ -115,7 +115,7 @@ function checkTypes(cwd, entries, mode) {
   });
   const diagnostics = ts.getPreEmitDiagnostics(program);
   if (diagnostics.length)
-    throw Error(
+    throw new Error(
       ts.formatDiagnostics(diagnostics, {
         getCanonicalFileName: (f) => f,
         getCurrentDirectory: () => cwd,
@@ -142,7 +142,7 @@ function checkTypes(cwd, entries, mode) {
         return target.flags & ts.SymbolFlags.Value;
       })
       .map((symbol) => symbol.name)
-      .sort();
+      .sort((a, b) => a.localeCompare(b));
   }
   assert.equal(Object.keys(exports).length, entries.length + 1);
   return exports;

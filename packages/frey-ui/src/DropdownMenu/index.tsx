@@ -254,7 +254,7 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
         const active = content.ownerDocument.activeElement;
         if (active !== focused && active !== content.ownerDocument.body) return;
         const items = menuItems.getEnabledElements();
-        if (!items.some((item) => item === focused))
+        if (!items.includes(focused as HTMLElement))
           (items[0] ?? content).focus();
       };
       const observer = new MutationObserver(repair);

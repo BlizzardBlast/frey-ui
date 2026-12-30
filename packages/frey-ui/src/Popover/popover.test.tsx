@@ -374,6 +374,7 @@ describe('Popover', () => {
     );
 
     await waitFor(() => expect(contentRef.current).toHaveFocus());
+    expect(contentRef.current).toBeInstanceOf(HTMLDivElement);
     expect(triggerRef.current).toBeInstanceOf(HTMLButtonElement);
     expect(triggerRef.current).toHaveTextContent('Ref trigger');
     expect(contentRef.current).toHaveAttribute(
@@ -382,6 +383,23 @@ describe('Popover', () => {
     );
     expect(contentRef.current).toHaveAttribute('tabindex', '-1');
     expect(contentRef.current).toHaveStyle({ left: '21px', top: '42px' });
+  });
+
+  it('applies modal semantics only to dialog roles when the consumer sets a role', () => {
+    const view = (role: 'alertdialog' | 'region') => (
+      <Popover defaultOpen>
+        <Popover.Trigger>Details</Popover.Trigger>
+        <Popover.Content role={role}>Review the changes</Popover.Content>
+      </Popover>
+    );
+    const { rerender } = render(view('alertdialog'));
+    expect(
+      screen.getByRole('alertdialog', { name: 'Details' })
+    ).toHaveAttribute('aria-modal', 'true');
+    rerender(view('region'));
+    expect(screen.getByRole('region', { name: 'Details' })).not.toHaveAttribute(
+      'aria-modal'
+    );
   });
 
   it('hides outside content from assistive technology and restores prior state', async () => {

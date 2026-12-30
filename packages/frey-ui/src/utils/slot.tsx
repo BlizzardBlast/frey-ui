@@ -63,14 +63,13 @@ function mergeProps(slotProps: AnyProps, childProps: AnyProps): AnyProps {
     );
   }
 
-  if (slotProps['aria-describedby'] && childProps['aria-describedby']) {
-    const ids = [
-      childProps['aria-describedby'],
-      slotProps['aria-describedby'],
-    ].join(' ');
-    mergedProps['aria-describedby'] = [
-      ...new Set(ids.trim().split(/\s+/)),
-    ].join(' ');
+  if ('aria-describedby' in mergedProps) {
+    const ids = [childProps['aria-describedby'], slotProps['aria-describedby']]
+      .filter((value) => typeof value === 'string')
+      .join(' ')
+      .trim()
+      .split(/\s+/);
+    mergedProps['aria-describedby'] = [...new Set(ids)].join(' ') || undefined;
   }
 
   if (slotProps['aria-invalid'] === true) mergedProps['aria-invalid'] = true;

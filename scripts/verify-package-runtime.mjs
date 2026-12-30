@@ -22,7 +22,8 @@ for (const [name, symbols] of Object.entries(expected)) {
   const cjs = load(specifier);
   const esm = await import(specifier);
   for (const mod of [esm, cjs]) {
-    assert.deepEqual(Object.keys(mod).sort(), symbols, specifier);
+    const names = Object.keys(mod).sort((a, b) => a.localeCompare(b));
+    assert.deepEqual(names, symbols, specifier);
     if (name === 'Button')
       assert.match(
         renderToString(React.createElement(mod.default, null, 'Save')),

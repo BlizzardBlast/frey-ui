@@ -222,8 +222,6 @@ const DialogContent: DialogContentComponent = React.forwardRef<
       if (document.activeElement instanceof HTMLElement) {
         previousFocusedElementRef.current = document.activeElement;
       }
-
-      return;
     }
   }, [open]);
 

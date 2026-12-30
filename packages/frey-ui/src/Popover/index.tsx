@@ -202,6 +202,7 @@ const PopoverContent: PopoverContentComponent = React.forwardRef<
 >(function PopoverContent(
   {
     className,
+    role = 'dialog',
     style,
     children,
     initialFocusRef,
@@ -224,6 +225,16 @@ const PopoverContent: PopoverContentComponent = React.forwardRef<
   const contentRef = useMergedRefs<HTMLDivElement>(ref, setFloating);
   if (!open) return null;
 
+  // FocusScope owns isolation. Preserve the div ref and the consumer's role.
+  const isDialog = role === 'dialog' || role === 'alertdialog';
+  const contentProps: React.HTMLAttributes<HTMLDivElement> = {
+    id: `${idPrefix}-content`,
+    role,
+    'aria-modal': isDialog || undefined,
+    'aria-labelledby': props['aria-label'] ? undefined : triggerId,
+    tabIndex: -1,
+    ...props,
+  };
   return (
     <Portal>
       <FocusScope
@@ -234,18 +245,13 @@ const PopoverContent: PopoverContentComponent = React.forwardRef<
         lastControlLabel={lastControlLabel}
       >
         <div
-          id={`${idPrefix}-content`}
-          role='dialog'
-          aria-modal='true'
-          aria-labelledby={props['aria-label'] ? undefined : triggerId}
+          {...contentProps}
           ref={contentRef}
           className={clsx(styles.popover_content, className)}
           style={{
             ...floatingStyles,
             ...style,
           }}
-          tabIndex={-1}
-          {...props}
         >
           {children}
         </div>

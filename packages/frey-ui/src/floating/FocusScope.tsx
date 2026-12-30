@@ -199,8 +199,8 @@ function hideOutsideContents(
   };
 }
 
-function topContent(manager: ModalAccessibilityManager) {
-  return manager.layers[manager.layers.length - 1]?.content;
+function topContent(manager: ModalAccessibilityManager | undefined) {
+  return manager?.layers.slice(-1)[0]?.content;
 }
 
 function refreshModalAccessibility(
@@ -315,9 +315,8 @@ export function FocusScope({
       if (!active || !content.isConnected) return;
       if (
         modal &&
-        modalAccessibilityManagers
-          .get(content.ownerDocument)
-          ?.layers.slice(-1)[0]?.content !== content
+        topContent(modalAccessibilityManagers.get(content.ownerDocument)) !==
+          content
       )
         return;
       if (!content.contains(content.ownerDocument.activeElement)) {

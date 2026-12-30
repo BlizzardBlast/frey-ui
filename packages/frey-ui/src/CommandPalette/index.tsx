@@ -513,7 +513,6 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
     if (event.key === 'Enter' && activeItemId) {
       event.preventDefault();
       selectItem(activeItemId);
-      return;
     }
   };
 

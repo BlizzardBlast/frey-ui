@@ -60,19 +60,20 @@ const TabsRoot: TabsRootComponent = React.forwardRef<
     [controlled, onValueChange]
   );
 
+  const reconcile = React.useCallback(() => {
+    const eligible = triggerCollection.getEnabledElements();
+    const selected = eligible.find(
+      (element) =>
+        triggerCollection.findItemIdByElement(element) === currentValue
+    );
+    const next = triggerCollection.findItemIdByElement(
+      selected ?? eligible[0] ?? null
+    );
+    setEntry(next);
+    if (!controlled && next !== null) setLocal(next);
+  }, [triggerCollection, currentValue, controlled]);
+
   useClientLayoutEffect(() => {
-    function reconcile() {
-      const eligible = triggerCollection.getEnabledElements();
-      const selected = eligible.find(
-        (element) =>
-          triggerCollection.findItemIdByElement(element) === currentValue
-      );
-      const next = triggerCollection.findItemIdByElement(
-        selected ?? eligible[0] ?? null
-      );
-      setEntry(next);
-      if (!controlled && next !== null) setLocal(next);
-    }
     const node = root.current as HTMLDivElement;
     const observer = new MutationObserver(reconcile);
     let disposed = false;
@@ -111,7 +112,7 @@ const TabsRoot: TabsRootComponent = React.forwardRef<
       disposed = true;
       observer.disconnect();
     };
-  }, [triggerCollection, currentValue, controlled]);
+  }, [reconcile]);
 
   const contextValue = React.useMemo(
     () => ({

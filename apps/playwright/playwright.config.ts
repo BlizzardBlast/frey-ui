@@ -6,6 +6,7 @@ const PORT = Number.parseInt(env.PLAYWRIGHT_STORYBOOK_PORT ?? '6006', 10);
 const localBaseURL = `http://127.0.0.1:${PORT}`;
 const hasCustomBaseURL = Boolean(env.PLAYWRIGHT_BASE_URL);
 const baseURL = env.PLAYWRIGHT_BASE_URL ?? localBaseURL;
+const localWorkers = env.PLAYWRIGHT_CROSS_BROWSER ? 2 : undefined;
 const storybookStaticDir = '../storybook/storybook-static';
 const serveConfig = join(import.meta.dirname, 'serve.json');
 const serveCommand = `pnpm exec serve -c "${serveConfig}" -l tcp://127.0.0.1:${PORT} ${storybookStaticDir}`;
@@ -16,7 +17,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(env.CI),
   retries: env.CI ? 2 : 0,
-  workers: env.CI ? 1 : env.PLAYWRIGHT_CROSS_BROWSER ? 2 : undefined,
+  workers: env.CI ? 1 : localWorkers,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
