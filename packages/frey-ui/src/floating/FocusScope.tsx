@@ -118,38 +118,89 @@ function hideOutsideContents(
   ownerDocument: Document,
   content: HTMLElement
 ): () => void {
-  const liveRegions = [
-    ...ownerDocument.querySelectorAll<HTMLElement>(
-      '[aria-live], [role="alert"], [role="log"], [role="marquee"], [role="status"], [role="timer"], output'
-    ),
-  ];
-  const keepElements = [content, ...liveRegions];
-  const isolated: Element[] = [];
-
-  const visit = (element: Element) => {
-    if (element.matches('script, style, [inert]')) return;
+  const liveSelector =
+    '[aria-live="polite"], [aria-live="assertive"], [role="alert"], [role="log"], [role="status"], output';
+  const liveRegions = [...ownerDocument.querySelectorAll(liveSelector)].filter(
+    (region) => !region.matches('[aria-live="off"]')
+  );
+  const restore: (() => void)[] = [];
+  const needsFallback = !('inert' in ownerDocument.body);
+  function isolate(element: Element) {
+    element.setAttribute('inert', '');
+    restore.push(() => element.removeAttribute('inert'));
+    if (!needsFallback) return;
+    const hidden = element.getAttribute('aria-hidden');
+    element.setAttribute('aria-hidden', 'true');
+    restore.push(() => {
+      if (hidden === null) element.removeAttribute('aria-hidden');
+      else element.setAttribute('aria-hidden', hidden);
+    });
+    for (const node of [
+      element,
+      ...element.querySelectorAll(focusableSelector),
+    ]) {
+      if (!node.matches(focusableSelector)) continue;
+      const tab = node.getAttribute('tabindex');
+      node.setAttribute('tabindex', '-1');
+      restore.push(() => {
+        if (tab === null) node.removeAttribute('tabindex');
+        else node.setAttribute('tabindex', tab);
+      });
+    }
+  }
+  function visit(element: Element, announcing = false) {
+    if (element === content || element.matches('script, style, [inert]'))
+      return;
     if (
       element.parentElement === content.parentElement &&
       element.hasAttribute('data-frey-focus-guard')
     )
       return;
-    if (keepElements.includes(element as HTMLElement)) return;
-
-    if (keepElements.some((keptElement) => element.contains(keptElement))) {
-      [...element.children].forEach(visit);
+    // A modal escapes ancestor inertness. Keep its portal traversable by
+    // assistive technology and let showModal isolate the layers below it.
+    if (
+      element.matches('[data-frey-portal]') &&
+      element.firstElementChild?.tagName === 'DIALOG' &&
+      !element.contains(content)
+    )
+      return;
+    // Keep announcement text, but never exempt a toast action or other control.
+    const live = announcing || liveRegions.includes(element);
+    if (
+      element.contains(content) ||
+      (live && !element.matches(focusableSelector)) ||
+      (!live && liveRegions.some((region) => element.contains(region)))
+    ) {
+      for (const child of element.children) visit(child, live);
       return;
     }
-
-    element.setAttribute('inert', '');
-    isolated.push(element);
-  };
-
-  [...ownerDocument.body.children].forEach(visit);
+    isolate(element);
+  }
+  for (const child of ownerDocument.body.children) visit(child);
+  if (needsFallback) {
+    const block = (event: Event) => {
+      if (
+        !(event.target instanceof Element) ||
+        !event.target.closest('[inert]')
+      )
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.type === 'focusin') focusElement(content);
+    };
+    // Keep pointerdown available to the outside-dismiss listener.
+    for (const type of ['click', 'mousedown', 'focusin']) {
+      ownerDocument.addEventListener(type, block, true);
+      restore.push(() => ownerDocument.removeEventListener(type, block, true));
+    }
+  }
   return () => {
-    isolated.forEach((element) => {
-      element.removeAttribute('inert');
-    });
+    for (const undo of restore) undo();
   };
+}
+
+function topContent(manager: ModalAccessibilityManager) {
+  return manager.layers[manager.layers.length - 1]?.content;
 }
 
 function refreshModalAccessibility(
@@ -157,8 +208,8 @@ function refreshModalAccessibility(
   manager: ModalAccessibilityManager
 ): void {
   manager.cleanup?.();
-  const top = manager.layers.at(-1);
-  manager.cleanup = top && hideOutsideContents(ownerDocument, top.content);
+  const top = topContent(manager);
+  manager.cleanup = top && hideOutsideContents(ownerDocument, top);
 }
 
 function registerModalContent(
@@ -172,11 +223,8 @@ function registerModalContent(
     const current: ModalAccessibilityManager = {
       layers: [],
       observer: new MutationObserver((changes) => {
-        const top = current.layers.at(-1);
-        if (
-          top &&
-          changes.some(({ target }) => !top.content.contains(target))
-        ) {
+        const top = topContent(current);
+        if (top && changes.some(({ target }) => !top.contains(target))) {
           refreshModalAccessibility(ownerDocument, current);
         }
       }),
@@ -267,8 +315,9 @@ export function FocusScope({
       if (!active || !content.isConnected) return;
       if (
         modal &&
-        modalAccessibilityManagers.get(content.ownerDocument)?.layers.at(-1)
-          ?.content !== content
+        modalAccessibilityManagers
+          .get(content.ownerDocument)
+          ?.layers.slice(-1)[0]?.content !== content
       )
         return;
       if (!content.contains(content.ownerDocument.activeElement)) {
@@ -308,8 +357,9 @@ export function FocusScope({
           const target = content.ownerDocument
             .elementFromPoint(press.clientX, press.clientY)
             ?.closest<HTMLElement>(focusableSelector);
+          // Suppress the following mousedown blur even on an empty gutter.
+          press.preventDefault();
           if (target && !target.matches(':disabled')) {
-            press.preventDefault();
             focusElement(target);
             return;
           }

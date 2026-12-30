@@ -8,7 +8,7 @@ export function useControllableValue<Value>(
   controlled: Value | undefined,
   defaultValue: Value,
   onChange?: (value: Value) => void
-): [Value, (next: Value) => void] {
+): [Value, (next: Value) => void, () => Value] {
   const isControlled = controlled !== undefined;
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
 
@@ -25,5 +25,10 @@ export function useControllableValue<Value>(
     [isControlled, onChange]
   );
 
-  return [value, setValue];
+  function reset(): Value {
+    if (controlled !== undefined) return controlled;
+    setUncontrolled(defaultValue);
+    return defaultValue;
+  }
+  return [value, setValue, reset];
 }

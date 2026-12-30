@@ -103,10 +103,16 @@ export const basic_drawer = meta.story({
               Configure notifications, collaboration permissions, and defaults.
             </p>
           </Drawer.Body>
-          <Drawer.Footer>
-            <Button variant='secondary'>Cancel</Button>
-            <Button variant='primary'>Save changes</Button>
-          </Drawer.Footer>
+          <form method='dialog'>
+            <Drawer.Footer>
+              <Button type='submit' value='cancel' variant='secondary'>
+                Cancel
+              </Button>
+              <Button type='submit' value='confirm' variant='primary'>
+                Save changes
+              </Button>
+            </Drawer.Footer>
+          </form>
         </Drawer.Content>
       </Drawer>
     </div>

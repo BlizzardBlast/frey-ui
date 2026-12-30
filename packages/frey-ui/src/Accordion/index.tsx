@@ -1,8 +1,11 @@
 import clsx from 'clsx';
 import React, { createContext, useContext, useId } from 'react';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { useControllableValue } from '../hooks/useControllableState';
 import { ChevronDownIcon } from '../Icons';
+import { encodeIdPart } from '../utils/aria';
 import { mergeRefs } from '../utils/mergeRefs';
+import { composeEventHandlers } from '../utils/slot';
 import styles from './accordion.module.css';
 
 export type AccordionType = 'single' | 'multiple';
@@ -156,7 +159,7 @@ type AccordionTriggerComponent = React.ForwardRefExoticComponent<
 const AccordionTrigger: AccordionTriggerComponent = React.forwardRef<
   HTMLButtonElement,
   Readonly<AccordionTriggerProps>
->(function AccordionTrigger({ className, children, ...props }, ref) {
+>(function AccordionTrigger({ className, children, onClick, ...props }, ref) {
   const { onValueChange, idPrefix } = useAccordionContext();
   const { value, isOpen } = useAccordionItemContext();
 
@@ -165,10 +168,10 @@ const AccordionTrigger: AccordionTriggerComponent = React.forwardRef<
       <button
         ref={ref}
         type='button'
-        id={`${idPrefix}-trigger-${value}`}
-        aria-controls={`${idPrefix}-content-${value}`}
+        id={`${idPrefix}-trigger-${encodeIdPart(value)}`}
+        aria-controls={`${idPrefix}-content-${encodeIdPart(value)}`}
         aria-expanded={isOpen}
-        onClick={() => onValueChange(value)}
+        onClick={composeEventHandlers(onClick, () => onValueChange(value))}
         className={clsx(styles.accordion_trigger, className)}
         {...props}
       >
@@ -216,13 +219,15 @@ const AccordionContent: AccordionContentComponent = React.forwardRef<
     }
   }, [isOpen]);
 
-  React.useEffect(() => {
+  useClientLayoutEffect(() => {
     const node = contentRef.current;
 
     if (!node) {
       return;
     }
 
+    // React 18 drops boolean inert props. Write the native attribute on commit.
+    node.toggleAttribute('inert', !isOpen);
     const focusableElements = node.querySelectorAll<HTMLElement>(
       ACCORDION_FOCUSABLE_SELECTOR
     );
@@ -272,10 +277,9 @@ const AccordionContent: AccordionContentComponent = React.forwardRef<
   return (
     <section
       ref={mergedContentRef}
-      id={`${idPrefix}-content-${value}`}
-      aria-labelledby={`${idPrefix}-trigger-${value}`}
+      id={`${idPrefix}-content-${encodeIdPart(value)}`}
+      aria-labelledby={`${idPrefix}-trigger-${encodeIdPart(value)}`}
       aria-hidden={!isOpen}
-      inert={!isOpen}
       onTransitionEnd={handleTransitionEnd}
       className={clsx(styles.accordion_content_wrapper, {
         [styles.accordion_content_wrapper_open]: isOpen,

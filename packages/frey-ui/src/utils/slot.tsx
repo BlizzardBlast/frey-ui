@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import React from 'react';
-import { mergeRefs } from './mergeRefs';
+import { useMergedRefs } from './mergeRefs';
 
 type AnyProps = Record<string, unknown>;
 type AnyEvent = {
@@ -29,6 +29,20 @@ export function composeEventHandlers<EventType>(
   };
 }
 
+function preventActivation(event: React.MouseEvent<HTMLElement>): void {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+// Capture disabled link activation before either composed handler can run.
+const disabledSlotProps = {
+  'aria-disabled': true,
+  onClick: undefined,
+  onAuxClick: undefined,
+  onClickCapture: preventActivation,
+  onAuxClickCapture: preventActivation,
+};
+
 function mergeProps(slotProps: AnyProps, childProps: AnyProps): AnyProps {
   const mergedProps: AnyProps = {
     ...slotProps,
@@ -49,6 +63,18 @@ function mergeProps(slotProps: AnyProps, childProps: AnyProps): AnyProps {
     );
   }
 
+  if (slotProps['aria-describedby'] && childProps['aria-describedby']) {
+    const ids = [
+      childProps['aria-describedby'],
+      slotProps['aria-describedby'],
+    ].join(' ');
+    mergedProps['aria-describedby'] = [
+      ...new Set(ids.trim().split(/\s+/)),
+    ].join(' ');
+  }
+
+  if (slotProps['aria-invalid'] === true) mergedProps['aria-invalid'] = true;
+
   for (const propName of Object.keys(slotProps)) {
     const slotValue = slotProps[propName];
     const childValue = childProps[propName];
@@ -67,32 +93,55 @@ function mergeProps(slotProps: AnyProps, childProps: AnyProps): AnyProps {
 function getElementRef(
   element: React.ReactElement
 ): React.Ref<unknown> | undefined {
-  return (
-    (element.props as { ref?: React.Ref<unknown> }).ref ??
-    (element as unknown as { ref?: React.Ref<unknown> }).ref
-  );
+  // Reading element.ref in React 19 or props.ref in React 18 may warn.
+  const legacy = Object.getOwnPropertyDescriptor(element, 'ref')?.value;
+  return legacy ?? (element.props as { ref?: React.Ref<unknown> }).ref;
 }
 
 export type SlotProps = React.HTMLAttributes<HTMLElement> & {
   children: React.ReactElement;
+  disabled?: boolean;
+  type?: React.ButtonHTMLAttributes<HTMLButtonElement>['type'];
 };
 
 export const Slot: React.ForwardRefExoticComponent<
   SlotProps & React.RefAttributes<HTMLElement>
 > = React.forwardRef<HTMLElement, SlotProps>(function Slot(
-  { children, ...slotProps },
+  { children, type, disabled, ...slotProps },
   forwardedRef
 ) {
+  const childRef = React.isValidElement(children)
+    ? getElementRef(children)
+    : undefined;
+  const ref = useMergedRefs(childRef as React.Ref<HTMLElement>, forwardedRef);
   if (!React.isValidElement(children)) {
     return null;
   }
+  if (children.type === React.Fragment) {
+    throw new Error(
+      'asChild requires a single element that can receive props and a ref. React fragments are not supported.'
+    );
+  }
 
   const mergedProps = mergeProps(slotProps, children.props as AnyProps);
-  const childRef = getElementRef(children);
+  if (children.type === 'button') {
+    mergedProps.type ??= type ?? 'button';
+  }
+  if (disabled) {
+    // Apply last so the child cannot re-enable the trigger or run capture handlers.
+    Object.assign(mergedProps, disabledSlotProps);
+    if (
+      typeof children.type !== 'string' ||
+      children.type === 'button' ||
+      children.type === 'input'
+    ) {
+      mergedProps.disabled = true;
+    }
+  }
 
   return React.cloneElement(children, {
     ...mergedProps,
-    ref: mergeRefs(childRef as React.Ref<HTMLElement>, forwardedRef),
+    ref,
   } as Record<string, unknown>);
 });
 

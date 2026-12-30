@@ -24,7 +24,7 @@ const meta = preview.type<{ args: SelectStoryProps }>().meta({
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 320 }}>
+      <div style={{ width: 320, maxWidth: 'calc(100vw - 32px)' }}>
         <Story />
       </div>
     ),

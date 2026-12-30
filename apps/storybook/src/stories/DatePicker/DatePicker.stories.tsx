@@ -1,4 +1,5 @@
 import {
+  Button,
   DatePicker,
   type DatePickerProps,
   type DateValue,
@@ -465,7 +466,11 @@ export const localized_digits_first_day_and_rtl = meta.story({
 /** Review the field and calendar against different theme surfaces. */
 export const themes = meta.story({
   render: () => {
-    const surface = { backgroundColor: 'var(--frey-color-surface)' };
+    const surface = {
+      backgroundColor: 'var(--frey-color-surface)',
+      borderRadius: 'var(--frey-radius-lg)',
+      padding: 'clamp(1rem, 4vw, 1.5rem)',
+    };
     return (
       <div style={{ display: 'grid', gap: 16 }}>
         <ThemeProvider theme='light' style={surface}>
@@ -524,7 +529,9 @@ export const browser_proof = meta.story({
           isDateUnavailable={(date) => date === '2024-03-25'}
         />
         <output>Current picker ISO: {value ?? 'empty'}</output>
-        <button type='submit'>Submit picker date</button>
+        <Button type='submit' style={{ justifySelf: 'start' }}>
+          Submit picker date
+        </Button>
         <output>Submitted picker ISO: {submittedValue}</output>
       </form>
     );

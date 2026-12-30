@@ -2,6 +2,9 @@
   display: inline-flex;
   align-items: flex-start;
   gap: 0.5rem;
+  font-size: 0.875rem;
+  --checkbox-line-height: max(1.5em, var(--checkbox-size));
+  line-height: var(--checkbox-line-height);
 }
 
 .checkbox {
@@ -12,6 +15,8 @@
   flex-shrink: 0;
   width: var(--checkbox-size);
   height: var(--checkbox-size);
+  /* Align with the first line even when the label wraps. */
+  margin-block: calc((var(--checkbox-line-height) - var(--checkbox-size)) / 2);
 }
 
 .checkbox-sm {
@@ -86,7 +91,7 @@
   transition: opacity 0.15s;
 }
 
-.checkbox input:checked + .checkbox-box .check-icon {
+.checkbox input:checked:not(:indeterminate) + .checkbox-box .check-icon {
   opacity: 1;
 }
 
@@ -105,16 +110,10 @@
   opacity: 1;
 }
 
-.checkbox input:checked + .checkbox-box .indeterminate-icon {
-  opacity: 0;
-}
-
 .label {
-  font-size: 0.875rem;
   cursor: pointer;
   user-select: none;
   color: var(--frey-color-text-primary);
-  padding-top: 0.0625rem;
 }
 
 .checkbox-disabled + .label {

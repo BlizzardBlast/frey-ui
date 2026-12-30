@@ -7,17 +7,7 @@ import type {
 import styles from './box.module.css';
 
 export type SpaceToken =
-  | '0'
-  | '1'
-  | '2'
-  | '3'
-  | '4'
-  | '5'
-  | '6'
-  | '8'
-  | '10'
-  | '12'
-  | '16';
+  '0' | '1' | '2' | '3' | '4' | '5' | '6' | '8' | '10' | '12' | '16';
 
 export type RadiusToken = 'none' | 'sm' | 'md' | 'lg' | 'full';
 

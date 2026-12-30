@@ -495,3 +495,29 @@ describe('Accordion', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+it('composes trigger clicks and links panels even for values with spaces', () => {
+  const onClick = vi.fn();
+  render(
+    <Accordion>
+      <Accordion.Item value='city info'>
+        <Accordion.Trigger onClick={onClick}>City</Accordion.Trigger>
+        <Accordion.Content>Street</Accordion.Content>
+      </Accordion.Item>
+    </Accordion>
+  );
+  const trigger = screen.getByRole('button', { name: 'City' });
+  const region = screen.getByText('Street').closest('section');
+  expect(region).toHaveAttribute('inert');
+  fireEvent.click(trigger);
+  expect(onClick).toHaveBeenCalledTimes(1);
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  expect(region).not.toHaveAttribute('inert');
+  expect(trigger.id).not.toMatch(/\s/);
+  expect(region?.id).not.toMatch(/\s/);
+  expect(trigger).toHaveAttribute('aria-controls', region?.id);
+  expect(region).toHaveAttribute('aria-labelledby', trigger.id);
+  onClick.mockImplementationOnce((event) => event.preventDefault());
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+});

@@ -69,7 +69,7 @@ describe('DatePicker', () => {
     );
     expect(screen.getByRole('dialog')).toBeVisible();
 
-    await user.click(trigger);
+    await user.keyboard('{Escape}');
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(screen.getByRole('dialog')).toBeVisible();
   });
@@ -95,7 +95,7 @@ describe('DatePicker', () => {
     await waitFor(() => expect(trigger).toHaveFocus());
   });
 
-  it('restores trigger focus after outside dismissal', async () => {
+  it('respects a focusable outside target after dismissal', async () => {
     const user = userEvent.setup();
     render(
       <div>
@@ -114,7 +114,7 @@ describe('DatePicker', () => {
     await user.click(outside);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => expect(outside).toHaveFocus());
   });
 
   it('returns focus after a controlled programmatic close', async () => {

@@ -527,6 +527,29 @@ describe('DropdownMenu', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('lets a caller cancel navigation without disabling subsequent keys', async () => {
+    const user = userEvent.setup();
+    const onKeyDown = vi
+      .fn()
+      .mockImplementationOnce((event) => event.preventDefault());
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+        <DropdownMenu.Content onKeyDown={onKeyDown}>
+          <DropdownMenu.Item>First</DropdownMenu.Item>
+          <DropdownMenu.Item>Second</DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu>
+    );
+    const first = screen.getByRole('menuitem', { name: 'First' });
+    await waitFor(() => expect(first).toHaveFocus());
+    await user.keyboard('{ArrowDown}');
+    expect(first).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Second' })).toHaveFocus();
+    expect(onKeyDown).toHaveBeenCalledTimes(2);
+  });
+
   it('supports arrow key navigation', async () => {
     const user = userEvent.setup();
 
@@ -811,4 +834,66 @@ describe('DropdownMenu', () => {
 
     expect(results).toHaveNoViolations();
   });
+});
+
+it('skips a CSS hidden checked item and recovers after removing the focused item', async () => {
+  const view = (include: boolean) => (
+    <DropdownMenu defaultOpen initialFocus='selected'>
+      <DropdownMenu.Trigger>Colors</DropdownMenu.Trigger>
+      <DropdownMenu.Content>
+        <div style={{ display: 'none' }}>
+          <DropdownMenu.Item role='menuitemradio' aria-checked>
+            Hidden
+          </DropdownMenu.Item>
+        </div>
+        {include && <DropdownMenu.Item>Blue</DropdownMenu.Item>}
+        <DropdownMenu.Item>Red</DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
+  const { rerender } = render(view(true));
+  await waitFor(() => expect(screen.getByText('Blue')).toHaveFocus());
+  rerender(view(false));
+  await waitFor(() => expect(screen.getByText('Red')).toHaveFocus());
+});
+
+it('does not steal external focus and recovers to the menu when the last option disappears', async () => {
+  const view = (visible: boolean) => (
+    <DropdownMenu defaultOpen>
+      <DropdownMenu.Trigger>Tools</DropdownMenu.Trigger>
+      <DropdownMenu.Content>
+        {visible && <DropdownMenu.Item>Copy</DropdownMenu.Item>}
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
+  const { rerender } = render(view(true));
+  const button = screen.getByText('Copy');
+  await waitFor(() => expect(button).toHaveFocus());
+  const menu = screen.getByRole('menu');
+  const other = document.createElement('button');
+  menu.parentElement?.append(other);
+  other.focus();
+  menu.className = 'updated';
+  await Promise.resolve();
+  expect(other).toHaveFocus();
+  other.remove();
+  button.focus();
+  rerender(view(false));
+  await waitFor(() => expect(menu).toHaveFocus());
+});
+
+it('connects the open menu to its trigger and respects explicit names', () => {
+  const view = (name?: string) => (
+    <DropdownMenu defaultOpen>
+      <DropdownMenu.Trigger>Actions</DropdownMenu.Trigger>
+      <DropdownMenu.Content aria-label={name}>
+        <DropdownMenu.Item>Move</DropdownMenu.Item>
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
+  const { rerender } = render(view());
+  const menu = screen.getByRole('menu', { name: 'Actions' });
+  expect(screen.getByText('Actions')).toHaveAttribute('aria-controls', menu.id);
+  rerender(view('File actions'));
+  expect(menu).toHaveAccessibleName('File actions');
 });

@@ -3,7 +3,11 @@ import {
   Button,
   Card,
   Checkbox,
+  Combobox,
+  CommandPalette,
+  DatePicker,
   Dialog,
+  Drawer,
   DropdownMenu,
   Progress,
   RadioGroup,
@@ -16,6 +20,7 @@ import {
   useToast,
 } from 'frey-ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { expect } from 'storybook/test';
 import preview from '../../../.storybook/preview';
 
 const meta = preview.meta({
@@ -472,4 +477,101 @@ export const async_feedback = meta.story({
       <AsyncFeedbackFlow />
     </ToastProvider>
   ),
+});
+
+const projects = Array.from({ length: 40 }, (_, i) => ({
+  value: String(i),
+  label: `Project ${i + 1}`,
+}));
+
+/** Edit saved preferences without losing the parent dialog or form. */
+export const project_preferences = meta.story({
+  render: function ProjectPreferences() {
+    const [color, setColor] = useState('Vermilion');
+    const [activations, setActivations] = useState(0);
+    return (
+      <section style={basePatternStyle}>
+        <div style={actionRowStyle}>
+          <Dialog>
+            <Dialog.Trigger asChild>
+              <Button>Edit preferences</Button>
+            </Dialog.Trigger>
+            <Dialog.Content>
+              <Dialog.Title>Project preferences</Dialog.Title>
+              <Dialog.Body>
+                <DropdownMenu initialFocus='selected'>
+                  <DropdownMenu.Trigger>Color {color}</DropdownMenu.Trigger>
+                  <DropdownMenu.Content aria-label='Color'>
+                    <DropdownMenu.RadioGroup
+                      value={color}
+                      onValueChange={setColor}
+                      aria-label='Project color'
+                    >
+                      {['Cobalt', 'Vermilion'].map((choice) => (
+                        <DropdownMenu.RadioItem key={choice} value={choice}>
+                          {choice}
+                        </DropdownMenu.RadioItem>
+                      ))}
+                    </DropdownMenu.RadioGroup>
+                  </DropdownMenu.Content>
+                </DropdownMenu>
+                <Combobox label='Destination' options={projects} />
+              </Dialog.Body>
+            </Dialog.Content>
+          </Dialog>
+          <Drawer>
+            <Drawer.Trigger>Schedule</Drawer.Trigger>
+            <Drawer.Content>
+              <Drawer.Title>Schedule project</Drawer.Title>
+              <DatePicker
+                label='Due date'
+                defaultValue='2024-03-20'
+                today='2024-03-20'
+              />
+            </Drawer.Content>
+          </Drawer>
+          <CommandPalette>
+            <CommandPalette.Trigger>Find command</CommandPalette.Trigger>
+            <CommandPalette.Content>
+              <CommandPalette.Input label='Search projects' />
+              <CommandPalette.List>
+                {projects.slice(0, 35).map((project) => (
+                  <CommandPalette.Item
+                    key={project.value}
+                    value={project.label}
+                  >
+                    {project.label}
+                  </CommandPalette.Item>
+                ))}
+              </CommandPalette.List>
+            </CommandPalette.Content>
+          </CommandPalette>
+        </div>
+        <form aria-label='Defaults' style={basePatternStyle}>
+          <Switch name='shared' label='Share project' />
+          <Combobox label='Project' name='project' options={projects} />
+          <DatePicker
+            label='Start'
+            name='start'
+            defaultValue='2024-03-20'
+            today='2024-03-20'
+          />
+          <TextInput label='Notes' />
+          <Button type='reset'>Reset settings</Button>
+          <Button disabled asChild onClick={() => setActivations((n) => n + 1)}>
+            <a href='/archive' onClick={() => setActivations((n) => n + 1)}>
+              Archive project
+            </a>
+          </Button>
+          <output>Actions {activations}</output>
+        </form>
+      </section>
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('switch')).not.toBeChecked();
+    await expect(
+      canvas.getByRole('link', { name: 'Archive project' })
+    ).toHaveAttribute('aria-disabled', 'true');
+  },
 });

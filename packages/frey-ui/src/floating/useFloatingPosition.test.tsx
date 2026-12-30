@@ -128,6 +128,58 @@ describe('useFloatingPosition', () => {
     });
   });
 
+  it.each([true, false])(
+    'keeps clipping and placement in viewport units with CSS zoom, native=%s',
+    (native) => {
+      const reference = document.createElement('button');
+      const host = document.createElement('div');
+      const floating = document.createElement('div');
+      host.append(floating);
+      Object.defineProperty(floating, 'currentCSSZoom', {
+        value: native ? 1.5 : undefined,
+      });
+      Object.defineProperty(host.style, 'zoom', { value: '2' });
+      Object.defineProperty(floating.style, 'zoom', { value: '0.75' });
+      const original = window.getComputedStyle;
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((node) =>
+        node === host
+          ? host.style
+          : node === floating
+            ? floating.style
+            : original(node)
+      );
+      vi.spyOn(reference, 'getBoundingClientRect').mockReturnValue(
+        createMockRect({
+          x: 240,
+          y: window.innerHeight - 94,
+          width: 60,
+          height: 20,
+        })
+      );
+      Object.defineProperties(floating, {
+        offsetWidth: { value: 120 },
+        offsetHeight: { value: 50 },
+      });
+      const { result } = renderHook(() =>
+        useFloatingPosition({
+          open: true,
+          side: 'bottom',
+          alignment: 'center',
+          offset: 8,
+        })
+      );
+      act(() => {
+        result.current.setReference(reference);
+        result.current.setFloating(floating);
+      });
+      expect(result.current.resolvedPlacement.side).toBe('top');
+      expect(result.current.floatingStyles.left).toBe(120);
+      expect(result.current.floatingStyles.top).toBe(
+        (window.innerHeight - 94 - 75 - 12) / 1.5
+      );
+    }
+  );
+
   it('intersects visual viewport and overflow clipping in RTL', async () => {
     const scroller = document.createElement('div');
     const reference = document.createElement('button');

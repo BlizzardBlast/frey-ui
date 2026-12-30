@@ -100,3 +100,19 @@ describe('TextInput', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+it.each(['spelling', 'grammar'] as const)(
+  'preserves the %s invalid state',
+  (invalid) => {
+    render(<TextInput label='Word' aria-invalid={invalid} />);
+    expect(screen.getByRole('textbox')).toHaveAttribute(
+      'aria-invalid',
+      invalid
+    );
+  }
+);
+
+it('omits an explicitly false invalid state without a field error', () => {
+  render(<TextInput label='Correct' aria-invalid='false' />);
+  expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-invalid');
+});

@@ -1,7 +1,8 @@
 import clsx from 'clsx';
-import React, { useId, useLayoutEffect, useRef } from 'react';
+import React, { useId, useRef } from 'react';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { CheckIcon, MinusIcon } from '../Icons';
-import { mergeRefs } from '../utils/mergeRefs';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './checkbox.module.css';
 
 export type CheckboxSize = 'sm' | 'md' | 'lg';
@@ -41,6 +42,8 @@ const Checkbox: CheckboxComponent = React.forwardRef<
     style,
     id,
     disabled = false,
+    checked,
+    onChange,
     ...inputProps
   },
   forwardedRef
@@ -48,21 +51,27 @@ const Checkbox: CheckboxComponent = React.forwardRef<
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const internalRef = useRef<HTMLInputElement | null>(null);
-  const mergedRef = mergeRefs(internalRef, forwardedRef);
+  const mergedRef = useMergedRefs(internalRef, forwardedRef);
 
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     if (internalRef.current) {
       internalRef.current.indeterminate = indeterminate;
+      // A native reset uses defaultChecked, even on a controlled input.
+      if (checked !== undefined) internalRef.current.defaultChecked = checked;
     }
-  }, [indeterminate]);
+  }, [indeterminate, checked]);
 
   return (
     <div
-      className={clsx(styles['checkbox-container'], className)}
+      className={clsx(
+        styles['checkbox-container'],
+        SizeClassMap[size],
+        className
+      )}
       style={style}
     >
       <span
-        className={clsx(styles.checkbox, SizeClassMap[size], {
+        className={clsx(styles.checkbox, {
           [styles['checkbox-disabled']]: disabled,
         })}
         aria-disabled={disabled || undefined}
@@ -71,7 +80,13 @@ const Checkbox: CheckboxComponent = React.forwardRef<
           type='checkbox'
           id={inputId}
           disabled={disabled}
+          checked={checked}
           ref={mergedRef}
+          onChange={(event) => {
+            // Native activation clears the mixed state before change fires.
+            event.currentTarget.indeterminate = indeterminate;
+            onChange?.(event);
+          }}
           aria-checked={indeterminate ? 'mixed' : undefined}
           {...inputProps}
         />

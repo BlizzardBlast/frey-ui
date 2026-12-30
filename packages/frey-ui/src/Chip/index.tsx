@@ -27,6 +27,7 @@ export type ChipProps<E extends ChipElement = 'span'> =
     E,
     ChipBaseProps & {
       onClick?: React.MouseEventHandler<ChipElementNode<E>>;
+      onKeyDown?: React.KeyboardEventHandler<ChipElementNode<E>>;
       children?: never;
     }
   >;
@@ -49,6 +50,9 @@ const Chip = React.forwardRef(function Chip<E extends ChipElement = 'span'>(
   {
     label,
     onClick,
+    onKeyDown,
+    role,
+    tabIndex,
     as,
     style,
     className,
@@ -59,10 +63,8 @@ const Chip = React.forwardRef(function Chip<E extends ChipElement = 'span'>(
 ) {
   const resolvedElement = as ?? (onClick ? 'button' : 'span');
   const Component = resolvedElement as React.ElementType;
-  const href =
-    resolvedElement === 'a'
-      ? (elementProps as React.AnchorHTMLAttributes<HTMLAnchorElement>).href
-      : undefined;
+  const href = 'href' in elementProps ? elementProps.href : undefined;
+  const type = 'type' in elementProps ? elementProps.type : undefined;
   const hasHref = typeof href === 'string' && href.trim().length > 0;
   const isInteractive =
     resolvedElement === 'button' ||
@@ -70,16 +72,18 @@ const Chip = React.forwardRef(function Chip<E extends ChipElement = 'span'>(
     Boolean(onClick);
 
   const isNonNativeInteractive =
-    isInteractive && resolvedElement !== 'button' && resolvedElement !== 'a';
+    isInteractive && resolvedElement !== 'button' && !hasHref;
 
   const handleKeyDown = isNonNativeInteractive
-    ? (event: React.KeyboardEvent) => {
+    ? (event: React.KeyboardEvent<ChipElementNode<E>>) => {
+        onKeyDown?.(event);
+        if (event.defaultPrevented) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          (event.currentTarget as HTMLElement).click();
+          event.currentTarget.click();
         }
       }
-    : undefined;
+    : onKeyDown;
 
   const classes = clsx(
     VariantDefaultMap[variant],
@@ -96,10 +100,11 @@ const Chip = React.forwardRef(function Chip<E extends ChipElement = 'span'>(
       className={classes}
       onClick={onClick}
       style={style}
-      type={resolvedElement === 'button' ? 'button' : undefined}
-      role={isNonNativeInteractive ? 'button' : undefined}
-      tabIndex={isNonNativeInteractive ? 0 : undefined}
-      onKeyDown={isNonNativeInteractive ? handleKeyDown : undefined}
+      href={hasHref ? href : undefined}
+      type={type ?? (resolvedElement === 'button' ? 'button' : undefined)}
+      role={role ?? (isNonNativeInteractive ? 'button' : undefined)}
+      tabIndex={tabIndex ?? (isNonNativeInteractive ? 0 : undefined)}
+      onKeyDown={handleKeyDown}
     >
       <span className={styles['chip-text']}>{label}</span>
     </Component>

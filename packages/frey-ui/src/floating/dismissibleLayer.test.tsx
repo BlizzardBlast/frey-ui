@@ -464,3 +464,41 @@ describe('useDismissibleLayer', () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 });
+
+it('leaves native dialog interactions alone unless the popup belongs to the dialog', () => {
+  const elements = createLayerElements();
+  const dialog = document.createElement('dialog');
+  dialog.open = true;
+  dialog.append(elements.outside);
+  document.body.append(dialog);
+  const dismiss = vi.fn();
+  renderHook(() =>
+    useDismissibleLayer({ open: true, ...elements, onDismiss: dismiss })
+  );
+  fireEvent.pointerDown(elements.outside);
+  expect(fireEvent.keyDown(elements.outside, { key: 'Escape' })).toBe(true);
+  expect(dismiss).not.toHaveBeenCalled();
+  dialog.append(elements.floatingRef.current as HTMLElement);
+  fireEvent.pointerDown(elements.outside);
+  expect(dismiss).toHaveBeenCalledWith('outside-pointer', expect.any(Event));
+  fireEvent.keyDown(elements.outside, { key: 'Escape' });
+  expect(dismiss).toHaveBeenCalledWith('escape', expect.any(Event));
+});
+it('leaves Escape to an open select but dismisses the popup once the picker closes', () => {
+  const elements = createLayerElements();
+  const select = document.createElement('select');
+  const option = document.createElement('option');
+  select.append(option);
+  elements.floatingRef.current?.append(select);
+  const dismiss = vi.fn();
+  renderHook(() =>
+    useDismissibleLayer({ open: true, ...elements, onDismiss: dismiss })
+  );
+  vi.stubGlobal('CSS', { supports: () => true });
+  const matches = vi.spyOn(select, 'matches').mockReturnValue(true);
+  expect(fireEvent.keyDown(option, { key: 'Escape' })).toBe(true);
+  expect(dismiss).not.toHaveBeenCalled();
+  matches.mockReturnValue(false);
+  fireEvent.keyDown(select, { key: 'Escape' });
+  expect(dismiss).toHaveBeenCalledOnce();
+});

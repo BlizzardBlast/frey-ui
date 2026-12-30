@@ -1,4 +1,5 @@
 import React from 'react';
+import { PortalHost } from '../utils/Portal';
 import { isWebKit } from './platform';
 import { eventIsInside, isScrollbarPress } from './pointerEvent';
 
@@ -28,8 +29,18 @@ type LayerManager = {
 
 const managers = new WeakMap<Document, LayerManager>();
 
-function getTopLayer(manager: LayerManager): Layer | undefined {
+function getTopLayer(manager: LayerManager, event: Event): Layer | undefined {
   const [topLayer] = manager.layers.slice(-1);
+  // A native modal owns its events, even when launched from a floating
+  // layer. A popup inside that modal still gets first refusal.
+  if (topLayer && event.target instanceof Element) {
+    const dialog = event.target.closest('dialog[open]');
+    if (
+      dialog &&
+      !dialog.contains(topLayer.optionsRef.current.floatingRef.current)
+    )
+      return;
+  }
   return topLayer;
 }
 
@@ -43,18 +54,33 @@ function attachManagerListeners(
     manager.compositionResetTimer = undefined;
   };
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.isComposing || manager.composing) {
+    if (
+      event.defaultPrevented ||
+      event.key !== 'Escape' ||
+      event.isComposing ||
+      manager.composing
+    ) {
       return;
     }
 
-    const layer = getTopLayer(manager);
+    const layer = getTopLayer(manager, event);
     if (!layer) return;
+    // Customizable native pickers dispatch Escape from the focused option.
+    const select =
+      event.target instanceof Element && event.target.closest('select');
+    if (
+      select &&
+      globalThis.CSS?.supports?.('selector(select:open)') &&
+      select.matches(':open')
+    )
+      return;
     const { closeOnEscape = true, onDismiss } = layer.optionsRef.current;
+    event.preventDefault();
     if (!closeOnEscape) return;
     onDismiss('escape', event);
   };
   const handlePointerDown = (event: PointerEvent) => {
-    const layer = getTopLayer(manager);
+    const layer = getTopLayer(manager, event);
     if (!layer) return;
 
     const {
@@ -146,6 +172,7 @@ export function useDismissibleLayer({
   open,
   ...options
 }: UseDismissibleLayerOptions): void {
+  const host = React.useContext(PortalHost);
   const optionsRef = React.useRef(options);
   optionsRef.current = options;
   const ownerDocument =
@@ -154,7 +181,7 @@ export function useDismissibleLayer({
     (typeof document === 'undefined' ? undefined : document);
 
   React.useEffect(() => {
-    if (!open || !ownerDocument) return;
+    if (!open || !ownerDocument || host === null) return;
     return registerLayer(ownerDocument, { optionsRef });
-  }, [open, ownerDocument]);
+  }, [open, ownerDocument, host]);
 }

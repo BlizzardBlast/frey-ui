@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { useControllableValue } from '../hooks/useControllableState';
+import { useFormReset } from '../hooks/useFormReset';
 import {
   type FileUploadRejected,
   type FileValidationRule,
@@ -25,7 +27,7 @@ export type UseFileUploadStateReturn = {
   onInputChange: React.ChangeEventHandler<HTMLInputElement>;
   openFileDialog: () => void;
   removeFile: (file: File) => void;
-  removeFileAt: (index: number) => void;
+  removeFileAt: (index: number, expected?: File) => void;
   clearFiles: () => void;
   isDragOver: boolean;
   onDragEnter: React.DragEventHandler<HTMLElement>;
@@ -56,6 +58,31 @@ function getSelectionMessage(
   return parts.join('. ');
 }
 
+// Count occurrences because the same File can be selected more than once.
+// Order alone does not tell us which attachment was added or removed.
+function getCommittedChangeMessage(
+  previous: File[],
+  files: File[],
+  rejectedCount: number
+): string | undefined {
+  const remaining = new Map<File, number>();
+  for (const file of files) {
+    remaining.set(file, (remaining.get(file) ?? 0) + 1);
+  }
+  const removed = previous.filter((file) => {
+    const count = remaining.get(file);
+    if (!count) return true;
+    remaining.set(file, count - 1);
+    return false;
+  });
+
+  const added = files.length - previous.length + removed.length;
+  if (added) return getSelectionMessage(added, rejectedCount);
+  if (!removed.length) return;
+  if (removed.length === 1) return `${removed[0].name} removed`;
+  return files.length ? `${removed.length} files removed` : 'Files cleared';
+}
+
 export function useFileUploadState(
   options: UseFileUploadStateOptions
 ): UseFileUploadStateReturn {
@@ -74,7 +101,7 @@ export function useFileUploadState(
   } = options;
 
   const isControlled = value !== undefined;
-  const [files, setFiles] = useControllableValue<File[]>(
+  const [files, setFiles, resetValue] = useControllableValue<File[]>(
     value,
     defaultValue,
     onValueChange
@@ -83,8 +110,17 @@ export function useFileUploadState(
   const [statusMessage, setStatusMessage] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const filesRef = useRef(files);
-  filesRef.current = files;
   const disabled = Boolean(disabledProp);
+
+  useClientLayoutEffect(() => {
+    const previous = filesRef.current;
+    filesRef.current = files;
+    // A controlled owner can decline or defer a proposal. Announce only
+    // changes to its committed selection, including same-size replacements.
+    if (!isControlled || previous === files) return;
+    const message = getCommittedChangeMessage(previous, files, rejected.length);
+    if (message) setStatusMessage(message);
+  }, [files, isControlled, rejected.length]);
 
   const validationRule = useMemo<FileValidationRule>(
     () => ({
@@ -149,10 +185,10 @@ export function useFileUploadState(
         return;
       }
 
-      const accepted: File[] = [];
+      let acceptedCount = 0;
       const nextRejected: FileUploadRejected[] = [];
       const isMultiple = validationRule.multiple === true;
-      let currentFiles = isMultiple ? [...filesRef.current] : [];
+      const currentFiles = isMultiple ? [...filesRef.current] : [];
 
       for (const file of incoming) {
         const validationError = getFileValidationError(
@@ -166,35 +202,45 @@ export function useFileUploadState(
           continue;
         }
 
-        currentFiles = isMultiple ? [...currentFiles, file] : [file];
-        accepted.push(file);
+        currentFiles.push(file);
+        acceptedCount++;
       }
 
       setRejected(nextRejected);
       setStatusMessage(
-        getSelectionMessage(accepted.length, nextRejected.length)
+        getSelectionMessage(
+          isControlled ? 0 : acceptedCount,
+          nextRejected.length
+        )
       );
 
       if (nextRejected.length > 0) {
         onFilesRejected?.(nextRejected);
       }
 
-      if (accepted.length > 0) {
+      if (acceptedCount > 0) {
         proposeFiles(currentFiles);
         return;
       }
 
       syncInputFiles(filesRef.current);
     },
-    [disabled, onFilesRejected, proposeFiles, syncInputFiles, validationRule]
+    [
+      disabled,
+      isControlled,
+      onFilesRejected,
+      proposeFiles,
+      syncInputFiles,
+      validationRule,
+    ]
   );
 
   const removeFileAt = useCallback(
-    (index: number) => {
+    (index: number, expected?: File) => {
       const currentFiles = filesRef.current;
       const removedFile = currentFiles[index];
 
-      if (disabled || !removedFile) {
+      if (disabled || !removedFile || (expected && removedFile !== expected)) {
         return;
       }
 
@@ -203,11 +249,11 @@ export function useFileUploadState(
         ...currentFiles.slice(index + 1),
       ];
 
-      proposeFiles(nextFiles);
       setRejected([]);
-      setStatusMessage(`${removedFile.name} removed`);
+      setStatusMessage(isControlled ? '' : `${removedFile.name} removed`);
+      proposeFiles(nextFiles);
     },
-    [disabled, proposeFiles]
+    [disabled, isControlled, proposeFiles]
   );
 
   const removeFile = useCallback(
@@ -222,10 +268,10 @@ export function useFileUploadState(
       return;
     }
 
-    proposeFiles([]);
     setRejected([]);
-    setStatusMessage('Files cleared');
-  }, [disabled, proposeFiles]);
+    setStatusMessage(isControlled ? '' : 'Files cleared');
+    proposeFiles([]);
+  }, [disabled, isControlled, proposeFiles]);
 
   const onInputChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -250,43 +296,12 @@ export function useFileUploadState(
     syncInputFiles(files);
   }, [files, syncInputFiles]);
 
-  useEffect(() => {
-    const form = inputRef.current?.form;
-
-    if (!form) {
-      return;
-    }
-
-    let resetTimer: ReturnType<typeof setTimeout> | undefined;
-
-    const handleReset = () => {
-      setRejected([]);
-      setStatusMessage('');
-
-      if (!isControlled) {
-        filesRef.current = defaultValue;
-        setFiles(defaultValue);
-      }
-
-      if (resetTimer !== undefined) {
-        clearTimeout(resetTimer);
-      }
-
-      resetTimer = setTimeout(() => {
-        syncInputFiles(isControlled ? filesRef.current : defaultValue);
-      }, 0);
-    };
-
-    form.addEventListener('reset', handleReset);
-
-    return () => {
-      form.removeEventListener('reset', handleReset);
-
-      if (resetTimer !== undefined) {
-        clearTimeout(resetTimer);
-      }
-    };
-  }, [defaultValue, isControlled, setFiles, syncInputFiles]);
+  useFormReset(inputRef, () => {
+    setRejected([]);
+    setStatusMessage('');
+    filesRef.current = resetValue();
+    syncInputFiles(filesRef.current);
+  });
 
   const {
     isDragOver,

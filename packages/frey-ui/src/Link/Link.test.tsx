@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { describe, expect, it } from 'vitest';
+import Breadcrumbs from '../Breadcrumbs';
 import Link from './index';
 import styles from './link.module.css';
 
@@ -56,6 +57,27 @@ describe('Link', () => {
     expect(rel).toContain('nofollow');
     expect(rel).toContain('noopener');
     expect(rel).toContain('noreferrer');
+  });
+
+  it('protects mixed-case blank targets without duplicating existing tokens', () => {
+    render(
+      <>
+        <Link href='/notes' target='_BLANK' rel='tag NOOPENER'>
+          Notes
+        </Link>
+        <Breadcrumbs.Link href='/docs' target='_Blank' rel='NoReferrer'>
+          Docs
+        </Breadcrumbs.Link>
+      </>
+    );
+    expect(screen.getByText('Notes')).toHaveAttribute(
+      'rel',
+      'tag NOOPENER noreferrer'
+    );
+    expect(screen.getByText('Docs')).toHaveAttribute(
+      'rel',
+      'NoReferrer noopener'
+    );
   });
 
   it('does not mutate rel when target is not _blank', () => {

@@ -3,13 +3,7 @@ import React from 'react';
 import styles from './link.module.css';
 
 export type LinkColor =
-  | 'primary'
-  | 'text'
-  | 'muted'
-  | 'info'
-  | 'success'
-  | 'warning'
-  | 'error';
+  'primary' | 'text' | 'muted' | 'info' | 'success' | 'warning' | 'error';
 
 export type LinkUnderline = 'always' | 'hover' | 'none';
 
@@ -37,8 +31,11 @@ const UnderlineClassMap: Record<LinkUnderline, string> = {
 function getSafeRelForTargetBlank(rel?: string) {
   const tokens = new Set((rel ?? '').split(/\s+/).filter(Boolean));
 
-  tokens.add('noopener');
-  tokens.add('noreferrer');
+  const normalized = new Set(
+    Array.from(tokens, (token) => token.toLowerCase())
+  );
+  if (!normalized.has('noopener')) tokens.add('noopener');
+  if (!normalized.has('noreferrer')) tokens.add('noreferrer');
 
   return Array.from(tokens).join(' ');
 }
@@ -54,7 +51,8 @@ const Link: LinkComponent = React.forwardRef<
   { color = 'primary', underline = 'hover', className, rel, target, ...props },
   ref
 ) {
-  const resolvedRel = target === '_blank' ? getSafeRelForTargetBlank(rel) : rel;
+  const resolvedRel =
+    target?.toLowerCase() === '_blank' ? getSafeRelForTargetBlank(rel) : rel;
 
   return (
     <a

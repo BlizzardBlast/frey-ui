@@ -13,10 +13,7 @@ import styles from './toast.module.css';
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
 
 export type ToastPlacement =
-  | 'top-right'
-  | 'top-left'
-  | 'bottom-right'
-  | 'bottom-left';
+  'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
 
 export type ToastAction = {
   label: string;
@@ -83,6 +80,63 @@ function generateToastId(): string {
   return `toast-${toastCounter}`;
 }
 
+function ToastItem({
+  toastItem,
+  dismiss,
+}: Readonly<{ toastItem: ToastRecord; dismiss: (item: ToastRecord) => void }>) {
+  // Start timers only for committed notifications. Replacement or eviction
+  // cleans up the prior timer without restarting unrelated notifications.
+  React.useEffect(() => {
+    if (toastItem.duration <= 0 || !Number.isFinite(toastItem.duration)) return;
+    const timer = setTimeout(() => dismiss(toastItem), toastItem.duration);
+    return () => clearTimeout(timer);
+  }, [toastItem, dismiss]);
+  return (
+    <li className={styles.toast_list_item}>
+      <output
+        className={clsx(styles.toast, styles[`toast_${toastItem.variant}`])}
+        aria-live={toastItem.variant === 'error' ? 'assertive' : 'polite'}
+        aria-atomic='true'
+      >
+        <span className={styles.toast_icon}>
+          {VariantIconMap[toastItem.variant]}
+        </span>
+
+        <span className={styles.toast_body}>
+          {toastItem.title && (
+            <strong className={styles.toast_title}>{toastItem.title}</strong>
+          )}
+          <span className={styles.toast_description}>
+            {toastItem.description}
+          </span>
+        </span>
+
+        {toastItem.action && (
+          <button
+            type='button'
+            className={styles.toast_action}
+            onClick={() => {
+              toastItem.action?.onClick();
+              dismiss(toastItem);
+            }}
+          >
+            {toastItem.action.label}
+          </button>
+        )}
+
+        <button
+          type='button'
+          className={styles.toast_close}
+          onClick={() => dismiss(toastItem)}
+          aria-label='Dismiss notification'
+        >
+          <CloseIcon size='sm' />
+        </button>
+      </output>
+    </li>
+  );
+}
+
 export function ToastProvider({
   children,
   placement = 'top-right',
@@ -91,89 +145,35 @@ export function ToastProvider({
   style,
 }: Readonly<ToastProviderProps>): React.JSX.Element {
   const [toasts, setToasts] = React.useState<ReadonlyArray<ToastRecord>>([]);
-  const timersRef = React.useRef<Record<string, ReturnType<typeof setTimeout>>>(
-    {}
-  );
-
-  const clearTimer = React.useCallback((id: string) => {
-    const timer = timersRef.current[id];
-
-    if (!timer) {
-      return;
-    }
-
-    clearTimeout(timer);
-    delete timersRef.current[id];
+  const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : 4;
+  // Apply the current limit here, even for a toast queued by an older callback.
+  if (toasts.length > safeLimit) setToasts(toasts.slice(0, safeLimit));
+  const dismiss = React.useCallback((target: string | ToastRecord) => {
+    setToasts((current) =>
+      current.filter((item) => item !== target && item.id !== target)
+    );
   }, []);
+  const dismissAll = React.useCallback(() => setToasts([]), []);
 
-  const dismiss = React.useCallback(
-    (id: string) => {
-      clearTimer(id);
-      setToasts((currentToasts) =>
-        currentToasts.filter((toast) => toast.id !== id)
-      );
-    },
-    [clearTimer]
-  );
-
-  const dismissAll = React.useCallback(() => {
-    Object.keys(timersRef.current).forEach((id) => {
-      clearTimer(id);
-    });
-
-    setToasts([]);
-  }, [clearTimer]);
-
-  const toast = React.useCallback(
-    (options: ToastOptions) => {
-      const id = options.id ?? generateToastId();
-      const duration =
-        typeof options.duration === 'number' ? options.duration : 4000;
-      const nextToast: ToastRecord = {
-        id,
-        title: options.title,
-        description: options.description,
-        variant: options.variant ?? 'info',
-        duration,
-        action: options.action,
-      };
-
-      setToasts((currentToasts) => {
-        const safeLimit = Math.max(limit, 1);
-        const nextToasts = [nextToast, ...currentToasts];
-
-        if (nextToasts.length <= safeLimit) {
-          return nextToasts;
-        }
-
-        const removed = nextToasts.slice(safeLimit);
-        for (const removedToast of removed) {
-          clearTimer(removedToast.id);
-        }
-
-        return nextToasts.slice(0, safeLimit);
-      });
-
-      if (duration > 0) {
-        clearTimer(id);
-
-        timersRef.current[id] = setTimeout(() => {
-          dismiss(id);
-        }, duration);
-      }
-
-      return id;
-    },
-    [clearTimer, dismiss, limit]
-  );
-
-  React.useEffect(() => {
-    return () => {
-      Object.keys(timersRef.current).forEach((id) => {
-        clearTimer(id);
-      });
+  const toast = React.useCallback((options: ToastOptions) => {
+    const id = options.id ?? generateToastId();
+    const duration =
+      typeof options.duration === 'number' ? options.duration : 4000;
+    const nextToast: ToastRecord = {
+      id,
+      title: options.title,
+      description: options.description,
+      variant: options.variant ?? 'info',
+      duration,
+      action: options.action,
     };
-  }, [clearTimer]);
+
+    setToasts((current) => [
+      nextToast,
+      ...current.filter((item) => item.id !== id),
+    ]);
+    return id;
+  }, []);
 
   const contextValue = React.useMemo(
     () => ({ toast, dismiss, dismissAll }),
@@ -192,53 +192,11 @@ export function ToastProvider({
     >
       <ol className={styles.toast_list}>
         {toasts.map((toastItem) => (
-          <li key={toastItem.id} className={styles.toast_list_item}>
-            <output
-              className={clsx(
-                styles.toast,
-                styles[`toast_${toastItem.variant}`]
-              )}
-              aria-live={toastItem.variant === 'error' ? 'assertive' : 'polite'}
-              aria-atomic='true'
-            >
-              <span className={styles.toast_icon}>
-                {VariantIconMap[toastItem.variant]}
-              </span>
-
-              <div className={styles.toast_body}>
-                {toastItem.title && (
-                  <strong className={styles.toast_title}>
-                    {toastItem.title}
-                  </strong>
-                )}
-                <p className={styles.toast_description}>
-                  {toastItem.description}
-                </p>
-              </div>
-
-              {toastItem.action && (
-                <button
-                  type='button'
-                  className={styles.toast_action}
-                  onClick={() => {
-                    toastItem.action?.onClick();
-                    dismiss(toastItem.id);
-                  }}
-                >
-                  {toastItem.action.label}
-                </button>
-              )}
-
-              <button
-                type='button'
-                className={styles.toast_close}
-                onClick={() => dismiss(toastItem.id)}
-                aria-label='Dismiss notification'
-              >
-                <CloseIcon size='sm' />
-              </button>
-            </output>
-          </li>
+          <ToastItem
+            key={toastItem.id}
+            toastItem={toastItem}
+            dismiss={dismiss}
+          />
         ))}
       </ol>
     </section>

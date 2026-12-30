@@ -1,4 +1,4 @@
-import { Button, Popover, type PopoverProps } from 'frey-ui';
+import { Button, Dialog, Popover, type PopoverProps, Select } from 'frey-ui';
 import { useEffect, useState } from 'react';
 import preview from '../../../.storybook/preview';
 
@@ -14,7 +14,7 @@ type PopoverStoryProps = Pick<
   | 'closeOnOutsideClick'
 >;
 
-/** Place contextual content next to a trigger without opening a modal dialog. */
+/** Show a focused task next to its trigger and keep keyboard focus inside until dismissal. */
 const meta = preview.type<{ args: PopoverStoryProps }>().meta({
   component: Popover,
   args: { children: null },
@@ -227,6 +227,36 @@ export const nested_overlays = meta.story({
               <button type='button'>Child overlay action</button>
             </Popover.Content>
           </Popover>
+        </div>
+      </Popover.Content>
+    </Popover>
+  ),
+});
+
+/** Choose a team or open a confirmation while keeping the settings available. */
+export const team_settings = meta.story({
+  render: () => (
+    <Popover>
+      <Popover.Trigger asChild>
+        <Button>Team settings</Button>
+      </Popover.Trigger>
+      <Popover.Content>
+        <div style={{ display: 'grid', gap: 12 }}>
+          <Select label='Team'>
+            <option value='design'>Design</option>
+            <option value='product'>Product</option>
+          </Select>
+          <Dialog>
+            <Dialog.Trigger asChild>
+              <Button variant='secondary'>Review access</Button>
+            </Dialog.Trigger>
+            <Dialog.Content>
+              <Dialog.Header>
+                <Dialog.Title>Team access</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>All members can view shared projects.</Dialog.Body>
+            </Dialog.Content>
+          </Dialog>
         </div>
       </Popover.Content>
     </Popover>

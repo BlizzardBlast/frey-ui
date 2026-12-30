@@ -292,7 +292,7 @@ describe('FileUpload remaining component branches', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('validates asChild content and supports trigger overrides', () => {
+  it('validates asChild content and keeps field errors on a disabled submit trigger', () => {
     expect(() =>
       render(
         <FileUpload label='Attachment'>
@@ -303,6 +303,7 @@ describe('FileUpload remaining component branches', () => {
 
     render(
       <FileUpload label='Attachment' helperText='Default helper' error='Error'>
+        <span id='custom-description'>PDF only</span>
         <FileUpload.Trigger
           disabled
           type='submit'
@@ -317,7 +318,9 @@ describe('FileUpload remaining component branches', () => {
     const trigger = screen.getByRole('button', { name: 'Custom trigger' });
     expect(trigger).toBeDisabled();
     expect(trigger).toHaveAttribute('type', 'submit');
-    expect(trigger).toHaveAttribute('aria-describedby', 'custom-description');
-    expect(trigger).not.toHaveAttribute('aria-invalid');
+    expect(trigger).toHaveAccessibleDescription(
+      'Error Default helper PDF only'
+    );
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
   });
 });

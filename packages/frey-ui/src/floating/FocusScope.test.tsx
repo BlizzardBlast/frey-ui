@@ -453,7 +453,10 @@ describe('FocusScope', () => {
     const liveRegion = screen.getByText('Live updates');
 
     expect(outside).toHaveAttribute('inert');
-    expect(outside).toHaveAttribute('aria-hidden', 'false');
+    expect(outside).toHaveAttribute(
+      'aria-hidden',
+      'inert' in document.body ? 'false' : 'true'
+    );
     const added = document.createElement('button');
     document.body.append(added);
     await waitFor(() => expect(added).toHaveAttribute('inert'));
@@ -614,7 +617,7 @@ describe('FocusScope', () => {
 
   it('does not steal focus from an outside pointer target during closure', async () => {
     const { rerender } = render(
-      <FocusScopeFixture>
+      <FocusScopeFixture modal={false}>
         <button type='button'>Action</button>
       </FocusScopeFixture>
     );
@@ -689,4 +692,84 @@ describe('FocusScope', () => {
     ).toBeNull();
     expect(outside).toHaveAttribute('aria-hidden', 'false');
   });
+});
+
+it('isolates interactive live region descendants, including controls inserted later', async () => {
+  const { rerender } = render(
+    <>
+      <div aria-live='off'>
+        <button type='button'>Blocked</button>
+      </div>
+      <output>
+        Saved
+        <button type='button' tabIndex={0}>
+          Undo
+        </button>
+      </output>
+      <FocusScopeFixture />
+    </>
+  );
+  const button = screen.getByText('Undo');
+  expect(button.closest('[inert]')).not.toBeNull();
+  expect(screen.getByText('Blocked').closest('[inert]')).not.toBeNull();
+  const message = screen.getByText('Saved');
+  expect(message.closest('[inert]')).toBeNull();
+  const extra = document.createElement('button');
+  message.append(extra);
+  await waitFor(() => expect(extra).toHaveAttribute('inert'));
+  const action = vi.fn();
+  button.addEventListener('click', action);
+  button.focus();
+  expect(button).not.toHaveFocus();
+  button.click();
+  expect(action).not.toHaveBeenCalled();
+  rerender(
+    <>
+      <div aria-live='off'>
+        <button type='button'>Blocked</button>
+      </div>
+      <output>
+        Saved
+        <button type='button' tabIndex={0}>
+          Undo
+        </button>
+      </output>
+      <FocusScopeFixture open={false} />
+    </>
+  );
+  expect(button).toHaveAttribute('tabindex', '0');
+  expect(button).not.toHaveAttribute('aria-hidden');
+});
+
+it('leaves tab order and aria-hidden to native inert where available', () => {
+  Object.defineProperty(document.body, 'inert', {
+    configurable: true,
+    value: false,
+  });
+  try {
+    const { unmount } = render(<FocusScopeFixture />);
+    const outside = screen.getByTestId('outside');
+    expect(outside).toHaveAttribute('inert');
+    expect(outside).toHaveAttribute('aria-hidden', 'false');
+    expect(outside).not.toHaveAttribute('tabindex');
+    unmount();
+  } finally {
+    Reflect.deleteProperty(document.body, 'inert');
+  }
+});
+
+it('keeps a dialog opened from the scope outside its inert background', async () => {
+  render(
+    <FocusScopeFixture>
+      <Portal>
+        <dialog open aria-label='Confirmation'>
+          <button type='button'>Confirm</button>
+        </dialog>
+      </Portal>
+    </FocusScopeFixture>
+  );
+  await waitFor(() =>
+    expect(screen.getByTestId('outside')).toHaveAttribute('inert')
+  );
+  expect(screen.getByText('Confirm').closest('[inert]')).toBeNull();
 });

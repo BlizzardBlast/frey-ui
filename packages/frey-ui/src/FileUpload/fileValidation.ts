@@ -204,7 +204,7 @@ function formatList(values: ReadonlyArray<string>): string {
     return `${values[0]} or ${values[1]}`;
   }
 
-  return `${values.slice(0, -1).join(', ')}, or ${values.at(-1)}`;
+  return `${values.slice(0, -1).join(', ')}, or ${values[values.length - 1]}`;
 }
 
 export function formatAcceptedTypes(accept: string | undefined): string {

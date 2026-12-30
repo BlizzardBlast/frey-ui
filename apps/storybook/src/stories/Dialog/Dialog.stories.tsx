@@ -82,10 +82,16 @@ export const basic_dialog = meta.story({
             <Dialog.Title>Delete this project?</Dialog.Title>
           </Dialog.Header>
           <Dialog.Body>This action cannot be undone.</Dialog.Body>
-          <Dialog.Footer>
-            <Button variant='secondary'>Cancel</Button>
-            <Button variant='primary'>Delete</Button>
-          </Dialog.Footer>
+          <form method='dialog'>
+            <Dialog.Footer>
+              <Button type='submit' value='cancel' variant='secondary'>
+                Cancel
+              </Button>
+              <Button type='submit' value='confirm' variant='destructive'>
+                Delete
+              </Button>
+            </Dialog.Footer>
+          </form>
         </Dialog.Content>
       </Dialog>
     );

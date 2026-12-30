@@ -259,7 +259,7 @@ describe('Combobox', () => {
     await user.keyboard('{ArrowUp}');
 
     expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Singapore' })).toHaveAttribute(
+    expect(screen.getByRole('option', { name: 'Japan' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
@@ -278,7 +278,7 @@ describe('Combobox', () => {
     await user.keyboard('{ArrowUp}');
 
     expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Singapore' })).toHaveAttribute(
+    expect(screen.getByRole('option', { name: 'Japan' })).toHaveAttribute(
       'aria-selected',
       'true'
     );
@@ -552,4 +552,96 @@ describe('Combobox', () => {
     const results = await axe(container);
     expect(results).toHaveNoViolations();
   });
+});
+
+it('only consumes Escape for its own open popup, including no results', () => {
+  render(<Combobox options={[]} label='Search' />);
+  const input = screen.getByRole('combobox');
+  fireEvent.focus(input);
+  expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+  expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(true);
+});
+
+it.each(['disabled', 'reordered', 'readonly', 'ambiguous'])(
+  'validates current identity when %s',
+  (mode) => {
+    const change = vi.fn();
+    const view = (items: ReadonlyArray<ComboboxOption>, readOnly = false) => (
+      <Combobox
+        readOnly={readOnly}
+        onChange={change}
+        label='City'
+        options={items}
+      />
+    );
+    const { rerender } = render(view(options));
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    const first = { ...options[0], disabled: mode === 'disabled' };
+    rerender(
+      view(
+        [options[1], first, ...(mode === 'ambiguous' ? [options[0]] : [])],
+        mode === 'readonly'
+      )
+    );
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(change).toHaveBeenCalledTimes(mode === 'reordered' ? 1 : 0);
+    expect(input).toHaveValue(mode === 'reordered' ? 'Indonesia' : '');
+  }
+);
+it('waits for composition to end before accepting a deliberate Enter', () => {
+  render(<Combobox label='City' options={options} />);
+  const input = screen.getByRole('combobox');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.compositionStart(input);
+  fireEvent.keyDown(input, { key: 'Enter' });
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(input).toHaveValue('');
+  fireEvent.compositionEnd(input);
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  expect(input).toHaveValue('');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(input).toHaveValue('Indonesia');
+});
+
+it.each([1, 0.75])(
+  'moves only its own list scrollport at zoom %s and tolerates a temporarily missing option',
+  (zoom) => {
+    render(<Combobox options={options} label='Country' />);
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+    const list = screen.getByRole('listbox');
+    const [first, second] = screen.getAllByRole('option');
+    Object.defineProperty(list, 'clientHeight', { value: 60 });
+    Object.defineProperty(list, 'currentCSSZoom', { value: zoom });
+    list.style.padding = '4px';
+
+    vi.spyOn(first, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, (4 - list.scrollTop) * zoom, 80, 20 * zoom)
+    );
+    vi.spyOn(second, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, (60 - list.scrollTop) * zoom, 80, 20 * zoom)
+    );
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(list.scrollTop).toBe(0);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(list.scrollTop).toBe(24);
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(list.scrollTop).toBe(0);
+    second.removeAttribute('id');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(list.scrollTop).toBe(0);
+  }
+);
+
+it('labels the expanded suggestion list even with the field label visually hidden', async () => {
+  render(<Combobox label='Country' hideLabel options={options} />);
+  await userEvent
+    .setup()
+    .click(screen.getByRole('combobox', { name: 'Country' }));
+  const list = screen.getByRole('listbox', { name: 'Country' });
+  expect(screen.getByRole('combobox')).toHaveAttribute(
+    'aria-controls',
+    list.id
+  );
 });

@@ -72,10 +72,14 @@ describe('useRovingCollection', () => {
     collection.registerItem('second', second, { disabled: true });
     collection.registerItem('third', third);
 
+    expect(collection.findItemIdByElement(document.body)).toBeNull();
     expect(collection.focusFirst()).toBe('first');
     expect(first).toHaveFocus();
 
+    const compare = vi.spyOn(first, 'compareDocumentPosition');
+    const reverse = vi.spyOn(third, 'compareDocumentPosition');
     expect(collection.focusNext('first')).toBe('third');
+    expect(compare.mock.calls.length + reverse.mock.calls.length).toBe(1);
     expect(third).toHaveFocus();
 
     expect(collection.focusNext('unknown')).toBe('first');

@@ -31,7 +31,7 @@ function clampPage(page: number, totalPages: number): number {
 function normalizePositiveInt(value: number, fallback: number): number {
   const parsed = Math.floor(value);
 
-  if (!Number.isFinite(parsed) || parsed < 1) {
+  if (!Number.isSafeInteger(parsed) || parsed < 1) {
     return fallback;
   }
 
@@ -105,8 +105,8 @@ const Pagination: PaginationComponent = React.forwardRef<
     boundaryCount = 1,
     disabled = false,
     showControls = true,
-    previousLabel = 'Previous',
-    nextLabel = 'Next',
+    previousLabel,
+    nextLabel,
     ariaLabel = 'Pagination',
     className,
     style,
@@ -131,8 +131,8 @@ const Pagination: PaginationComponent = React.forwardRef<
 
   const resolvedPage = clampPage(currentPage, resolvedTotalPages);
 
-  const resolvedSiblingCount = Math.max(0, Math.floor(siblingCount));
-  const resolvedBoundaryCount = Math.max(1, Math.floor(boundaryCount));
+  const resolvedSiblingCount = normalizePositiveInt(siblingCount, 0);
+  const resolvedBoundaryCount = normalizePositiveInt(boundaryCount, 1);
 
   const items = React.useMemo(
     () =>
@@ -183,9 +183,9 @@ const Pagination: PaginationComponent = React.forwardRef<
               )}
               disabled={isPreviousDisabled}
               onClick={() => handlePageChange(resolvedPage - 1)}
-              aria-label='Go to previous page'
+              aria-label={previousLabel ?? 'Go to previous page'}
             >
-              {previousLabel}
+              {previousLabel ?? 'Previous'}
             </button>
           </li>
         )}
@@ -239,9 +239,9 @@ const Pagination: PaginationComponent = React.forwardRef<
               )}
               disabled={isNextDisabled}
               onClick={() => handlePageChange(resolvedPage + 1)}
-              aria-label='Go to next page'
+              aria-label={nextLabel ?? 'Go to next page'}
             >
-              {nextLabel}
+              {nextLabel ?? 'Next'}
             </button>
           </li>
         )}

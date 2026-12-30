@@ -9,7 +9,8 @@ async function gotoStory(storyId: string, page: Page) {
   });
   await expect(page.locator('html')).toHaveAttribute(
     'data-theme',
-    /^(light|dark)$/
+    /^(light|dark)$/,
+    { timeout: 15000 }
   );
 }
 
@@ -93,6 +94,56 @@ test.describe('overlay stories', () => {
     await expect(page.locator('dialog[open]')).toHaveCount(0);
   });
 
+  for (const [story, trigger, action] of [
+    ['stories-dialog--basic-dialog', 'Open dialog', 'Delete'],
+    ['stories-drawer--basic-drawer', 'Open drawer', 'Save changes'],
+  ] as const) {
+    test(`${story} footer actions close the example without navigating`, async ({
+      page,
+    }) => {
+      await gotoStory(story, page);
+      const url = page.url();
+      for (const name of ['Cancel', action]) {
+        await page.getByRole('button', { name: trigger }).click();
+        await page.getByRole('button', { name, exact: true }).click();
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+        await expect(page).toHaveURL(url);
+      }
+    });
+  }
+  test('@regression team settings stays open while native children handle clicks and Escape', async ({
+    page,
+  }) => {
+    await gotoStory('stories-popover--team-settings', page);
+    const trigger = page.getByRole('button', { name: 'Team settings' });
+    await trigger.click();
+    const panel = page.getByRole('dialog', { name: 'Team settings' });
+    await expect(panel).toBeVisible();
+    const select = page.getByRole('combobox', { name: 'Team' });
+    if (
+      await select.evaluate(
+        (el) => getComputedStyle(el).appearance === 'base-select'
+      )
+    ) {
+      await select.click();
+      await expect(page.locator('select:open')).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('select:open')).toHaveCount(0);
+      await expect(select).toBeFocused();
+    }
+    const review = page.getByRole('button', { name: 'Review access' });
+    const child = page.getByRole('dialog', { name: 'Team access' });
+    await review.press('Enter');
+    await child.getByRole('button', { name: 'Close dialog' }).click();
+    await expect(review).toBeFocused();
+    await review.press('Enter');
+    await expect(child).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(review).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
   test('popover opens, portals, and closes on escape', async ({ page }) => {
     await gotoStory('stories-popover--basic-popover', page);
 
@@ -179,8 +230,9 @@ test.describe('overlay stories', () => {
     { story: 'stories-popover--basic-popover', type: 'dialog' },
     { story: 'stories-dropdownmenu--basic-menu', type: 'menu' },
   ]) {
-    test(`${overlay.type} isolates background controls, wraps Tab and restores focus on dismissal`, async ({
+    test(`@regression ${overlay.type} isolates background controls, wraps Tab and restores focus on dismissal`, async ({
       page,
+      browserName,
     }) => {
       await gotoStory(overlay.story, page);
       const trigger = page.locator(`button[aria-haspopup="${overlay.type}"]`);
@@ -206,11 +258,22 @@ test.describe('overlay stories', () => {
           ? page.getByRole('menuitem', { name: 'Delete project' })
           : content;
       await expect(first).toBeFocused();
-      await expect(
-        page.locator(
-          '[data-frey-focus-guard][aria-hidden="true"][tabindex="-1"]'
-        )
-      ).toHaveCount(2);
+      const guards = page.locator('[data-frey-focus-guard]');
+      await expect(guards).toHaveCount(2);
+      if (browserName === 'webkit') {
+        await expect(guards.first()).toHaveAccessibleName(
+          'Move to last control'
+        );
+        await expect(guards.last()).toHaveAccessibleName(
+          'Move to first control'
+        );
+      } else {
+        await expect(
+          page.locator(
+            '[data-frey-focus-guard][aria-hidden="true"][tabindex="-1"]'
+          )
+        ).toHaveCount(2);
+      }
       expect(await trigger.evaluate((el) => !!el.closest('[inert]'))).toBe(
         true
       );
@@ -545,6 +608,36 @@ test.describe('overlay stories', () => {
     await expect(page.locator('dialog[open]')).toHaveCount(0);
   });
 
+  test('basic drawer slides in from the right edge @regression', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await gotoStory('stories-drawer--basic-drawer', page);
+    // Stretch the transition so we can seek both endpoints without timing a frame.
+    await page.addStyleTag({
+      content: 'dialog [data-placement] { transition-duration: 30s; }',
+    });
+    await page.getByRole('button', { name: 'Open drawer' }).click();
+    const panel = page.locator('dialog[open] [data-placement="right"]');
+    const edges = await panel.evaluate((element) => {
+      const slide = element
+        .getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSTransition &&
+            animation.transitionProperty === 'transform'
+        );
+      if (!slide) throw new Error('Missing drawer entry transition');
+      slide.currentTime = 0;
+      const start = element.getBoundingClientRect().left;
+      slide.finish();
+      const end = element.getBoundingClientRect().right;
+      return { start, end, width: window.innerWidth };
+    });
+    expect(edges.start).toBeCloseTo(edges.width, 0);
+    expect(edges.end).toBeCloseTo(edges.width, 0);
+  });
+
   test('drawer closes on Escape and restores focus to trigger', async ({
     page,
   }) => {
@@ -672,7 +765,7 @@ test.describe('overlay stories', () => {
     ).toBeVisible();
   });
 
-  test('date picker Escape and outside dismissal both restore trigger focus', async ({
+  test('@regression date picker Escape and outside dismissal both restore trigger focus', async ({
     page,
   }) => {
     await gotoStory('stories-datepicker--browser-proof', page);
@@ -810,5 +903,244 @@ test.describe('overlay stories', () => {
       );
       await page.keyboard.press('Escape');
     }
+  });
+});
+
+test.describe('@regression project preferences', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoStory('patterns-usage-patterns--project-preferences', page);
+  });
+  test('opens selected radio in the native dialog and dismisses one layer at a time', async ({
+    page,
+  }) => {
+    const edit = page.getByRole('button', { name: 'Edit preferences' });
+    await edit.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Project preferences' });
+    await expect(dialog).toHaveCSS('opacity', '1');
+    const trigger = dialog.getByRole('button', { name: /Color/ });
+    await trigger.click();
+    const saved = dialog.getByRole('menuitemradio', { name: 'Vermilion' });
+    await expect(saved).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    const blue = dialog.getByRole('menuitemradio', { name: 'Cobalt' });
+    await expect(blue).toBeFocused();
+    await expect(saved).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await blue.click();
+    await expect(trigger).toHaveText('Color Cobalt');
+    const destination = dialog.getByRole('combobox');
+    await destination.fill('no match');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('No results found')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(edit).toBeFocused();
+  });
+  test('selects a day inside a drawer', async ({ page }) => {
+    await page.getByRole('button', { name: 'Schedule' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Schedule project' });
+    await drawer.getByRole('button', { name: /Change date/ }).click();
+    const day = drawer.locator('[data-date-value="2024-03-21"]');
+    await expect(day).toBeInViewport();
+    await day.click();
+    await expect(
+      drawer.getByRole('button', { name: /Change date, March 21/ })
+    ).toBeFocused();
+  });
+  test('preserves outside typing, resets native data and blocks a disabled link', async ({
+    page,
+  }) => {
+    const form = page.getByRole('form');
+    const input = form.getByRole('combobox');
+    await form.getByText('Share project').click();
+    await input.fill('Paris');
+    await form.getByRole('button', { name: /Change date/ }).click();
+    const notes = form.getByRole('textbox', { name: 'Notes' });
+    const box = await notes.boundingBox();
+    if (!box) throw Error('Expected notes field');
+    await page.mouse.click(box.x + 12, box.y + box.height / 2);
+    await page.keyboard.type('Keep typing');
+    await expect(notes).toBeFocused();
+    await expect(notes).toHaveValue('Keep typing');
+    await form.getByText('Reset settings').click();
+    await expect(form.getByRole('switch')).not.toBeChecked();
+    await expect(input).toHaveValue('');
+    expect(
+      await form.evaluate((node) =>
+        Object.fromEntries(new FormData(node as HTMLFormElement))
+      )
+    ).toEqual({ project: '', start: '2024-03-20' });
+    await form.getByRole('link').focus();
+    await page.keyboard.press('Enter');
+    await expect(form.getByText('Actions 0')).toBeVisible();
+  });
+  for (const palette of [false, true]) {
+    test(`keeps the active ${palette ? 'command' : 'option'} in view`, async ({
+      page,
+      browserName,
+    }) => {
+      if (palette) {
+        await page.getByRole('button', { name: 'Find command' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Search projects' });
+        await expect(dialog).toBeVisible();
+        if (browserName === 'chromium') await checkOpenOverlay(page, dialog);
+      }
+      const input = page.getByRole('combobox', {
+        name: palette ? 'Search projects' : 'Project',
+        exact: true,
+      });
+      await input.click();
+      const y = await page.evaluate(() => window.scrollY);
+      for (const key of ['ArrowUp', 'ArrowDown']) {
+        await page.keyboard.press(key);
+        const option = page.getByRole('option', {
+          name:
+            key === 'ArrowDown'
+              ? 'Project 1'
+              : palette
+                ? 'Project 35'
+                : 'Project 40',
+          exact: true,
+        });
+        await expect(input).toHaveAttribute(
+          'aria-activedescendant',
+          (await option.getAttribute('id')) ?? ''
+        );
+        await expect(input).toBeFocused();
+        await expect
+          .poll(() =>
+            option.evaluate((node) => {
+              const rect = node.getBoundingClientRect();
+              const list = node
+                .closest('[role="listbox"]')
+                ?.getBoundingClientRect();
+              return (
+                !!list &&
+                rect.top >= list.top - 1 &&
+                rect.bottom <= list.bottom + 1
+              );
+            })
+          )
+          .toBe(true);
+        expect(await page.evaluate(() => window.scrollY)).toBe(y);
+      }
+    });
+  }
+});
+
+test.describe('@regression CSS zoom', () => {
+  const viewport = { width: 1280, height: 900 };
+  test.use({ viewport, reducedMotion: 'reduce' });
+
+  for (const scenario of [
+    {
+      story: 'stories-dropdownmenu--basic-menu',
+      name: 'Actions',
+      root: 2,
+      body: 1,
+      side: 'top',
+      rtl: true,
+    },
+    {
+      story: 'stories-popover--basic-popover',
+      name: 'Open popover',
+      root: 1.25,
+      body: 1.2,
+      side: 'bottom',
+      rtl: false,
+    },
+    {
+      story: 'stories-tooltip--basic-tooltip',
+      name: 'Hover or focus me',
+      root: 0.75,
+      body: 1,
+      side: 'top',
+      rtl: false,
+    },
+  ] as const) {
+    test(`anchors ${scenario.story} at the portal's scale`, async ({
+      page,
+    }) => {
+      await gotoStory(scenario.story, page);
+      const trigger = page.getByRole('button', { name: scenario.name });
+      await trigger.evaluate((button, { root, body, rtl }) => {
+        document.documentElement.style.zoom = String(root);
+        document.body.style.zoom = String(body);
+        // The trigger's own zoom does not apply to its portaled content.
+        Object.assign(button.style, {
+          zoom: '0.8',
+          position: 'fixed',
+          left: '55%',
+          top: rtl ? '85%' : '50%',
+          direction: rtl ? 'rtl' : 'ltr',
+        });
+      }, scenario);
+      const tooltip = scenario.story === 'stories-tooltip--basic-tooltip';
+      if (tooltip) await trigger.focus();
+      else await trigger.click();
+      const content = tooltip
+        ? page.getByRole('tooltip')
+        : await getControlledOverlay(trigger, page);
+      const box = await getSettledBox(content);
+      const anchor = await getSettledBox(trigger);
+      expectViewportContainment(box, viewport);
+      const gap =
+        scenario.side === 'top'
+          ? anchor.y - box.y - box.height
+          : box.y - anchor.y - anchor.height;
+      expect(Math.abs(gap - 8 * scenario.root * scenario.body)).toBeLessThan(2);
+      const alignmentError = scenario.rtl
+        ? box.x + box.width - anchor.x - anchor.width
+        : box.x + box.width / 2 - anchor.x - anchor.width / 2;
+      expect(Math.abs(alignmentError)).toBeLessThan(2);
+    });
+  }
+
+  test('keeps the active option visible after wrapping at fractional zoom', async ({
+    page,
+  }) => {
+    await gotoStory('patterns-usage-patterns--project-preferences', page);
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = '0.75';
+    });
+    const input = page.getByRole('combobox', { name: 'Project', exact: true });
+    await input.click();
+    await input.press('ArrowUp');
+    await expect(
+      page.getByRole('option', { name: 'Project 40' })
+    ).toBeInViewport({ ratio: 1 });
+    await input.press('ArrowDown');
+    await expect(
+      page.getByRole('option', { name: 'Project 1', exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    await expect(input).toBeFocused();
+  });
+});
+
+test.describe('narrow touch layouts', () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 320, height: 720 },
+    reducedMotion: 'reduce',
+  });
+  test('@regression focuses the saved choice on tap before moving to another choice', async ({
+    page,
+  }) => {
+    await gotoStory('patterns-usage-patterns--project-preferences', page);
+    await page.getByRole('button', { name: 'Edit preferences' }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Project preferences' });
+    await dialog.getByRole('button', { name: 'Color Vermilion' }).tap();
+    await expect(
+      dialog.getByRole('menuitemradio', { name: 'Vermilion' })
+    ).toBeFocused();
+    const blue = dialog.getByRole('menuitemradio', { name: 'Cobalt' });
+    await expect(blue).toBeInViewport();
+    await blue.tap();
+    await expect(
+      dialog.getByRole('button', { name: 'Color Cobalt' })
+    ).toBeVisible();
   });
 });

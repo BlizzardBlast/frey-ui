@@ -73,14 +73,6 @@ const Button: ButtonComponent = React.forwardRef<
     style,
     'aria-busy': loading || undefined,
   };
-  const handleClick: React.MouseEventHandler<HTMLElement> = (event) => {
-    if (isDisabled) {
-      event.preventDefault();
-      return;
-    }
-
-    (onClick as React.MouseEventHandler<HTMLElement> | undefined)?.(event);
-  };
 
   if (asChild) {
     if (!React.isValidElement(children)) {
@@ -89,28 +81,32 @@ const Button: ButtonComponent = React.forwardRef<
       );
     }
 
-    const childElement = children as React.ReactElement<{
-      children?: React.ReactNode;
-    }>;
-    const slotChild = loading
-      ? React.cloneElement(childElement, {
-          children: (
-            <>
-              <span className={styles.spinner} aria-hidden='true' />
-              {childElement.props.children}
-            </>
-          ),
-        })
-      : childElement;
+    const childElement = children as React.ReactElement<
+      React.HTMLAttributes<HTMLElement>
+    >;
+    // A native input has a value, but cannot contain spinner markup.
+    const slotChild =
+      loading && childElement.type !== 'input'
+        ? React.cloneElement(childElement, {
+            'aria-busy': true,
+            children: (
+              <>
+                <span className={styles.spinner} aria-hidden='true' />
+                {childElement.props.children}
+              </>
+            ),
+          })
+        : childElement;
 
     return (
       <Slot
         {...(restProps as React.HTMLAttributes<HTMLElement>)}
         ref={ref as React.Ref<HTMLElement>}
         {...commonProps}
-        aria-disabled={isDisabled || undefined}
+        disabled={isDisabled}
+        type={type ?? 'button'}
         data-disabled={isDisabled ? true : undefined}
-        onClick={handleClick}
+        onClick={onClick}
       >
         {slotChild}
       </Slot>
@@ -124,7 +120,7 @@ const Button: ButtonComponent = React.forwardRef<
       {...commonProps}
       disabled={isDisabled}
       type={type ?? 'button'}
-      onClick={handleClick as React.MouseEventHandler<HTMLButtonElement>}
+      onClick={onClick}
     >
       {loading && <span className={styles.spinner} aria-hidden='true' />}
       {children}

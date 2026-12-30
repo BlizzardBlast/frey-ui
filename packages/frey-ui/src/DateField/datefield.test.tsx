@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { createRef, useState } from 'react';
+import { createRef, useLayoutEffect, useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import DateField from './index';
 
@@ -16,7 +16,54 @@ function ControlledDateField() {
   );
 }
 
+function DateForm({
+  locale,
+  value,
+  onValidity,
+}: Readonly<{
+  locale: string;
+  value: string;
+  onValidity: (valid: boolean) => void;
+}>) {
+  const ref = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) onValidity(ref.current.checkValidity());
+  });
+  return (
+    <form ref={ref}>
+      <DateField
+        label='Date'
+        locale={locale}
+        value={value}
+        minValue='2024-02-01'
+      />
+    </form>
+  );
+}
+
 describe('DateField', () => {
+  it('updates native validity at commit and moves the error with locale order', () => {
+    const observed: boolean[] = [];
+    const view = (locale: string, value: string) => (
+      <DateForm
+        locale={locale}
+        value={value}
+        onValidity={(valid) => observed.push(valid)}
+      />
+    );
+    const { rerender } = render(view('en-US', '2024-01-05'));
+    expect(getSegment('Month')).toBeInvalid();
+    rerender(view('en-GB', '2024-01-05'));
+    expect((getSegment('Day') as HTMLInputElement).validity.customError).toBe(
+      true
+    );
+    expect((getSegment('Month') as HTMLInputElement).validity.customError).toBe(
+      false
+    );
+    rerender(view('en-GB', '2024-03-05'));
+    expect(observed).toEqual([false, false, true]);
+  });
+
   it('renders a labeled segmented group in locale order and forwards its ref', () => {
     const ref = createRef<HTMLDivElement>();
 

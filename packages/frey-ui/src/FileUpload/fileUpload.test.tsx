@@ -217,6 +217,110 @@ describe('FileUpload', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('shows and removes the indexed attachment, ignoring stale and mismatched rows', () => {
+    const first = new File(['a'], 'first.txt');
+    const second = new File(['b'], 'second.txt');
+    const onValueChange = vi.fn();
+    const view = (files: File[]) => (
+      <FileUpload
+        label='Files'
+        multiple
+        value={files}
+        onValueChange={onValueChange}
+      >
+        <ul>
+          <FileUpload.Item fileIndex={1} />
+          <FileUpload.Item fileIndex={2} />
+          <FileUpload.Item file={first} fileIndex={1} />
+        </ul>
+      </FileUpload>
+    );
+    const { rerender } = render(view([first, second]));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove second.txt' }));
+    expect(onValueChange).toHaveBeenCalledWith([first]);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    rerender(view([first]));
+    expect(screen.queryByRole('listitem')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('second.txt removed');
+  });
+
+  it('ignores a delayed removal after replacement, disabling, or unmount', () => {
+    const first = new File(['a'], 'first.txt');
+    const next = new File(['b'], 'second.txt');
+    const onValueChange = vi.fn();
+    const callbacks: Array<() => void> = [];
+    const view = (file: File, disabled = false) => (
+      <FileUpload
+        label='Files'
+        value={[file]}
+        disabled={disabled}
+        onValueChange={onValueChange}
+      >
+        <ul>
+          <FileUpload.Item file={file}>
+            {(current, remove) => {
+              callbacks.push(remove);
+              return current.name;
+            }}
+          </FileUpload.Item>
+        </ul>
+      </FileUpload>
+    );
+    const { rerender, unmount } = render(view(first));
+    const removeFirst = callbacks[0];
+    rerender(view(next));
+    removeFirst();
+    const removeNext = callbacks[callbacks.length - 1];
+    rerender(view(next, true));
+    removeNext();
+    unmount();
+    removeNext();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('only announces controlled additions when the owner accepts the files', () => {
+    const file = new File(['x'], 'notes.txt');
+    const view = (files: File[]) => (
+      <FileUpload label='Files' value={files} multiple accept='.txt' />
+    );
+    const { rerender } = render(view([]));
+    fireEvent.drop(screen.getByRole('region'), {
+      dataTransfer: {
+        files: [file, new File([], 'photo.png')],
+        types: ['Files'],
+      },
+    });
+    expect(screen.getByRole('status').textContent).toBe('1 file was rejected');
+    rerender(view([file]));
+    expect(screen.getByRole('status')).toHaveTextContent('1 file added');
+  });
+
+  it('announces committed file changes by identity and count, ignoring reordering', () => {
+    const first = new File(['a'], 'first.txt');
+    const second = new File(['b'], 'second.txt');
+    const third = new File(['c'], 'third.txt');
+    const view = (files: File[]) => (
+      <FileUpload label='Files' value={files} multiple />
+    );
+    const { rerender } = render(view([first, second, first]));
+    const status = screen.getByRole('status');
+    rerender(view([second, first, first]));
+    expect(status).toBeEmptyDOMElement();
+    rerender(view([first, second]));
+    expect(status).toHaveTextContent('first.txt removed');
+    rerender(view([second, third]));
+    expect(status).toHaveTextContent('1 file added');
+    rerender(view([second, third, third]));
+    expect(status).toHaveTextContent('1 file added');
+    rerender(view([second]));
+    expect(status).toHaveTextContent('2 files removed');
+    rerender(view([first, first, second]));
+    expect(status).toHaveTextContent('2 files added');
+    rerender(view([]));
+    expect(status).toHaveTextContent('Files cleared');
+  });
+
   it('renders custom item content', () => {
     const file = new File(['x'], 'custom.txt', { type: 'text/plain' });
 
@@ -341,4 +445,28 @@ describe('FileUpload', () => {
 
     expect(await axe(container)).toHaveNoViolations();
   });
+});
+
+it('keeps validation and caller descriptions on native and slotted upload triggers', () => {
+  render(
+    <>
+      <span id='extra'>PDF only</span>
+      <FileUpload label='Files' helperText='10 MB maximum' error='Rejected'>
+        <FileUpload.Trigger aria-describedby='extra' aria-invalid={false}>
+          Browse
+        </FileUpload.Trigger>
+        <FileUpload.Trigger asChild>
+          <button type='button' aria-describedby='extra' aria-invalid={false}>
+            Choose
+          </button>
+        </FileUpload.Trigger>
+      </FileUpload>
+    </>
+  );
+  for (const name of ['Browse', 'Choose']) {
+    const trigger = screen.getByRole('button', { name });
+    expect(trigger).toHaveAttribute('aria-invalid', 'true');
+    expect(trigger).toHaveAccessibleDescription(/Rejected 10 MB maximum/);
+    expect(trigger).toHaveAccessibleDescription(/PDF only/);
+  }
 });

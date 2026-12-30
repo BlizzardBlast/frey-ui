@@ -57,9 +57,15 @@ describe('ISO date values', () => {
     );
   });
 
-  it('round-trips every ISO day in the supported range', () => {
+  // Keep the exhaustive check within the per-test timeout on busy runners.
+  it.each([
+    [-719_162, -1],
+    [0, 999_999],
+    [1_000_000, 1_999_999],
+    [2_000_000, 2_932_896],
+  ])('round-trips every ISO epoch day from %i through %i', (start, end) => {
     let mismatch: Readonly<{ actual: number; expected: number }> | undefined;
-    for (let epochDay = -719_162; epochDay <= 2_932_896; epochDay += 1) {
+    for (let epochDay = start; epochDay <= end; epochDay += 1) {
       const actual = isoDateToEpochDay(epochDayToIsoDate(epochDay));
       if (actual !== epochDay) {
         mismatch = { actual, expected: epochDay };

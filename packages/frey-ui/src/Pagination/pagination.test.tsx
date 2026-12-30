@@ -154,3 +154,27 @@ describe('Pagination', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+it('preserves a current page with non-finite counts and localized controls', () => {
+  render(
+    <Pagination
+      totalPages={12}
+      page={6}
+      siblingCount={Number.NaN}
+      boundaryCount={Number.NaN}
+      previousLabel='Zurück'
+      nextLabel='Weiter'
+    />
+  );
+  expect(screen.getByText('6')).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: 'Zurück' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Weiter' })).toBeEnabled();
+});
+
+it('rejects totals beyond the range of integer page increments', () => {
+  render(<Pagination totalPages={Number.MAX_SAFE_INTEGER + 1} />);
+  expect(screen.getByText('1')).toHaveAttribute('aria-current', 'page');
+  expect(
+    screen.getByRole('button', { name: 'Go to next page' })
+  ).toBeDisabled();
+});

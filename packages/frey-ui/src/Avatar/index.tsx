@@ -78,7 +78,11 @@ const Avatar: AvatarComponent = React.forwardRef<
       {...props}
     >
       {imageLoadingStatus === 'loaded' && src ? (
-        <img src={src} alt={alt} className={styles.avatar_image} />
+        <img
+          src={src}
+          alt={alt ?? fallback ?? ''}
+          className={styles.avatar_image}
+        />
       ) : (
         <span className={styles.avatar_fallback}>{fallback}</span>
       )}

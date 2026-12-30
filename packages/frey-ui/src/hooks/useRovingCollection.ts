@@ -1,4 +1,5 @@
 import React from 'react';
+import { isElementVisible } from '../floating/tabbable';
 
 type RegisterItemOptions = {
   disabled?: boolean;
@@ -48,6 +49,12 @@ function sortByDomOrder(a: OrderedRovingItem, b: OrderedRovingItem) {
   return 0;
 }
 
+function focusItem(target: OrderedRovingItem | undefined): string | null {
+  if (!target) return null;
+  target.element.focus();
+  return target.id;
+}
+
 export function useRovingCollection(): RovingCollection {
   const itemsRef = React.useRef<Map<string, RovingItem>>(new Map());
 
@@ -78,24 +85,12 @@ export function useRovingCollection(): RovingCollection {
           item.element?.isConnected &&
             !item.disabled &&
             !item.element.matches(':disabled') &&
-            !item.element.closest('[inert], [hidden]')
+            !item.element.closest('[inert]') &&
+            isElementVisible(item.element)
         );
       })
       .sort(sortByDomOrder);
   }, []);
-
-  const focusByIndex = React.useCallback(
-    (index: number): string | null => {
-      const orderedItems = getOrderedEnabledItems();
-      const target = orderedItems[index];
-
-      if (!target?.element) return null;
-
-      target.element.focus();
-      return target.id;
-    },
-    [getOrderedEnabledItems]
-  );
 
   const getEnabledElements = React.useCallback(
     () => getOrderedEnabledItems().map((item) => item.element),
@@ -113,9 +108,9 @@ export function useRovingCollection(): RovingCollection {
       const nextIndex =
         currentIndex === -1 ? 0 : (currentIndex + 1) % orderedItems.length;
 
-      return focusByIndex(nextIndex);
+      return focusItem(orderedItems[nextIndex]);
     },
-    [focusByIndex, getOrderedEnabledItems]
+    [getOrderedEnabledItems]
   );
 
   const focusPrevious = React.useCallback(
@@ -131,20 +126,20 @@ export function useRovingCollection(): RovingCollection {
           ? orderedItems.length - 1
           : (currentIndex - 1 + orderedItems.length) % orderedItems.length;
 
-      return focusByIndex(previousIndex);
+      return focusItem(orderedItems[previousIndex]);
     },
-    [focusByIndex, getOrderedEnabledItems]
+    [getOrderedEnabledItems]
   );
 
   const focusFirst = React.useCallback((): string | null => {
-    return focusByIndex(0);
-  }, [focusByIndex]);
+    return focusItem(getOrderedEnabledItems()[0]);
+  }, [getOrderedEnabledItems]);
 
   const focusLast = React.useCallback((): string | null => {
     const orderedItems = getOrderedEnabledItems();
     if (orderedItems.length === 0) return null;
-    return focusByIndex(orderedItems.length - 1);
-  }, [focusByIndex, getOrderedEnabledItems]);
+    return focusItem(orderedItems[orderedItems.length - 1]);
+  }, [getOrderedEnabledItems]);
 
   const findItemIdByElement = React.useCallback(
     (element: HTMLElement | null): string | null => {

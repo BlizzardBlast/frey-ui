@@ -20,6 +20,25 @@ describe('Progress', () => {
     ).toHaveAttribute('aria-valuetext', '45%');
   });
 
+  it('passes custom accessible names and descriptions to the progress bar', () => {
+    const { container } = render(
+      <>
+        <span id='task'>Backup</span>
+        <span id='estimate'>A minute left</span>
+        <Progress aria-label='Upload' aria-describedby='estimate' />
+        <Progress aria-labelledby='task' label='Saving' />
+        <Progress label='  ' indeterminate showValue />
+      </>
+    );
+    expect(
+      screen.getByRole('progressbar', { name: 'Upload' })
+    ).toHaveAccessibleDescription('A minute left');
+    expect(screen.getByRole('progressbar', { name: 'Backup' })).toBeVisible();
+    expect(screen.getByRole('progressbar', { name: 'Progress' })).toBeVisible();
+    expect(container.querySelector('div[aria-label]')).toBeNull();
+    expect(screen.getByText('Saving')).toBeVisible();
+  });
+
   it('clamps values above max', () => {
     render(<Progress label='Clamped progress' value={200} max={100} />);
 

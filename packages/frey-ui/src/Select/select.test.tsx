@@ -95,3 +95,26 @@ describe('Select', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+it('requires an explicit choice when a placeholder is supplied, including after reset', async () => {
+  const user = userEvent.setup();
+  render(
+    <form>
+      <Select name='team' label='Team' required placeholder='Choose'>
+        <option value='a'>Alpha</option>
+      </Select>
+      <Select label='Initial' defaultValue='a' placeholder='Choose'>
+        <option value='a'>Alpha</option>
+      </Select>
+      <button type='reset'>Reset</button>
+    </form>
+  );
+  const input = screen.getByRole('combobox', { name: 'Team' });
+  expect(input).toHaveValue('');
+  expect(input).toBeInvalid();
+  await user.selectOptions(input, 'a');
+  expect(input).toBeValid();
+  await user.click(screen.getByText('Reset'));
+  expect(input).toHaveValue('');
+  expect(screen.getByLabelText('Initial')).toHaveValue('a');
+});

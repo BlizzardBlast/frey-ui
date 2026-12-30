@@ -113,3 +113,19 @@ describe('Checkbox', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+it('keeps mixed state until its owner clears it after activation', async () => {
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <Checkbox label='Group' indeterminate onChange={onChange} />
+  );
+  const input = screen.getByRole('checkbox');
+  await userEvent.setup().click(input);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(input).toHaveProperty('indeterminate', true);
+  expect(input).toHaveAttribute('aria-checked', 'mixed');
+  rerender(
+    <Checkbox label='Group' indeterminate={false} onChange={onChange} />
+  );
+  expect(input).toHaveProperty('indeterminate', false);
+});

@@ -2,8 +2,11 @@ import clsx from 'clsx';
 import React from 'react';
 import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { useFormReset } from '../hooks/useFormReset';
+import { isCompositionKey, useListboxInput } from '../hooks/useListboxInput';
 import { ChevronDownIcon } from '../Icons';
 import { computeAriaProps } from '../utils/aria';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './combobox.module.css';
 
 export type ComboboxSize = 'sm' | 'md' | 'lg';
@@ -57,7 +60,7 @@ function findNextEnabledOptionIndex(
     return -1;
   }
 
-  let currentIndex = startIndex;
+  let currentIndex = startIndex < 0 && direction < 0 ? 0 : startIndex;
 
   for (const _option of options) {
     currentIndex = (currentIndex + direction + options.length) % options.length;
@@ -105,6 +108,7 @@ const Combobox: ComboboxComponent = React.forwardRef<
     style,
     id,
     disabled = false,
+    readOnly = false,
     required = false,
     autoComplete,
     onFocus,
@@ -117,51 +121,65 @@ const Combobox: ComboboxComponent = React.forwardRef<
   },
   ref
 ) {
-  const [currentValue, setCurrentValue] = useControllableValue<string>(
-    value,
-    defaultValue ?? ''
-  );
+  const [currentValue, setCurrentValue, resetValue] =
+    useControllableValue<string>(value, defaultValue ?? '');
   const [open, setOpen] = React.useState(false);
-  const [activeIndex, setActiveIndex] = React.useState(-1);
+  const [activeValue, setActiveValue] = React.useState<string | null>(null);
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
+  const mergedInputRef = useMergedRefs(inputRef, ref);
   const suppressOpenOnNextInputChangeRef = React.useRef(false);
 
   const query = currentValue.trim().toLowerCase();
   const filteredOptions = React.useMemo(() => {
-    if (!query) {
-      return options;
+    // An ambiguous value cannot identify a candidate, even if filtering hides its twin.
+    const seen = new Set<string>();
+    const duplicates = new Set<string>();
+    for (const { value } of options) {
+      if (seen.has(value)) duplicates.add(value);
+      seen.add(value);
     }
-
     return options.filter((option) => {
+      if (duplicates.has(option.value)) return false;
       const candidate = `${option.label} ${option.value}`.toLowerCase();
       return candidate.includes(query);
     });
   }, [options, query]);
 
+  function enabledIndex(value: string | null) {
+    const index = filteredOptions.findIndex((option) => option.value === value);
+    if (index < 0 || filteredOptions[index].disabled) return -1;
+    return index;
+  }
+  const activeIndex = enabledIndex(activeValue);
+  const locked = disabled || readOnly;
+  const composing = useListboxInput(inputRef, open ? activeIndex : null, query);
   const closeOptions = React.useCallback(() => {
     setOpen(false);
-    setActiveIndex(-1);
+    setActiveValue(null);
   }, []);
 
-  const selectOption = React.useCallback(
-    (option: ComboboxOption) => {
-      setCurrentValue(option.label);
-      closeOptions();
-
-      if (onChange && inputRef.current) {
-        suppressOpenOnNextInputChangeRef.current = true;
-        dispatchInputChangeEvent(inputRef.current, option.label);
-      }
-    },
-    [closeOptions, onChange, setCurrentValue]
-  );
+  useFormReset(inputRef, (input) => {
+    input.value = resetValue();
+    closeOptions();
+  });
+  function selectOption(value: string) {
+    const option = filteredOptions[enabledIndex(value)];
+    if (locked || !option) return;
+    setCurrentValue(option.label);
+    closeOptions();
+    if (onChange && inputRef.current) {
+      suppressOpenOnNextInputChangeRef.current = true;
+      dispatchInputChangeEvent(inputRef.current, option.label);
+      suppressOpenOnNextInputChangeRef.current = false;
+    }
+  }
 
   React.useEffect(() => {
-    if (disabled) {
+    if (locked) {
       closeOptions();
     }
-  }, [closeOptions, disabled]);
+  }, [closeOptions, locked]);
 
   React.useEffect(() => {
     if (!open) {
@@ -197,13 +215,13 @@ const Combobox: ComboboxComponent = React.forwardRef<
       className={className}
       style={style}
     >
-      {({ inputId, describedBy, hasError }) => {
+      {({ inputId, labelId, describedBy, hasError }) => {
         const listboxId = `${inputId}-listbox`;
         const activeOptionId =
           activeIndex >= 0 && activeIndex < filteredOptions.length
             ? `${inputId}-option-${activeIndex}`
             : undefined;
-        const isPopupVisible = open && !disabled;
+        const isPopupVisible = open && !locked;
         const isListboxVisible = isPopupVisible && filteredOptions.length > 0;
 
         const handleInputChange: React.ChangeEventHandler<HTMLInputElement> = (
@@ -216,7 +234,7 @@ const Combobox: ComboboxComponent = React.forwardRef<
 
           if (!shouldKeepClosed) {
             setOpen(true);
-            setActiveIndex(-1);
+            setActiveValue(null);
           }
 
           onChange?.(event);
@@ -226,7 +244,7 @@ const Combobox: ComboboxComponent = React.forwardRef<
           event
         ) => {
           onFocus?.(event);
-          if (!event.defaultPrevented && !disabled) {
+          if (!event.defaultPrevented && !locked) {
             setOpen(true);
           }
         };
@@ -251,7 +269,7 @@ const Combobox: ComboboxComponent = React.forwardRef<
           event
         ) => {
           onClick?.(event);
-          if (!event.defaultPrevented && !disabled) {
+          if (!event.defaultPrevented && !locked) {
             setOpen(true);
           }
         };
@@ -260,42 +278,32 @@ const Combobox: ComboboxComponent = React.forwardRef<
           HTMLInputElement
         > = (event) => {
           onKeyDown?.(event);
-          if (event.defaultPrevented || disabled) {
+          if (
+            event.defaultPrevented ||
+            locked ||
+            isCompositionKey(event, composing.current)
+          ) {
             return;
           }
 
-          if (event.key === 'ArrowDown') {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            if (!open) {
-              setOpen(true);
-            }
-            setActiveIndex((previousIndex) =>
-              findNextEnabledOptionIndex(filteredOptions, previousIndex, 1)
+            setOpen(true);
+            const index = findNextEnabledOptionIndex(
+              filteredOptions,
+              activeIndex,
+              event.key === 'ArrowDown' ? 1 : -1
             );
+            setActiveValue(filteredOptions[index]?.value ?? null);
             return;
           }
-
-          if (event.key === 'ArrowUp') {
+          if (event.key === 'Enter' && open && activeValue !== null) {
             event.preventDefault();
-            if (!open) {
-              setOpen(true);
-            }
-            setActiveIndex((previousIndex) =>
-              findNextEnabledOptionIndex(filteredOptions, previousIndex, -1)
-            );
+            selectOption(activeValue);
             return;
           }
 
-          if (event.key === 'Enter' && open && activeIndex >= 0) {
-            event.preventDefault();
-            const selectedOption = filteredOptions[activeIndex];
-            if (selectedOption) {
-              selectOption(selectedOption);
-            }
-            return;
-          }
-
-          if (event.key === 'Escape') {
+          if (event.key === 'Escape' && open) {
             event.preventDefault();
             closeOptions();
           }
@@ -305,24 +313,14 @@ const Combobox: ComboboxComponent = React.forwardRef<
           <div ref={rootRef} className={styles.combobox_root}>
             <div className={styles.combobox_input_wrapper}>
               <input
-                ref={(node) => {
-                  inputRef.current = node;
-
-                  if (typeof ref === 'function') {
-                    ref(node);
-                    return;
-                  }
-
-                  if (ref) {
-                    ref.current = node;
-                  }
-                }}
+                ref={mergedInputRef}
                 id={inputId}
                 type='text'
                 role='combobox'
                 value={currentValue}
                 disabled={disabled}
                 required={required}
+                readOnly={readOnly}
                 autoComplete={autoComplete ?? 'off'}
                 aria-autocomplete='list'
                 aria-haspopup='listbox'
@@ -366,6 +364,7 @@ const Combobox: ComboboxComponent = React.forwardRef<
               <div
                 id={listboxId}
                 role='listbox'
+                aria-labelledby={labelId}
                 className={styles.combobox_listbox}
               >
                 {filteredOptions.map((option, index) => {
@@ -387,7 +386,9 @@ const Combobox: ComboboxComponent = React.forwardRef<
                         [styles.combobox_option_disabled]: isDisabled,
                       })}
                       onMouseEnter={
-                        isDisabled ? undefined : () => setActiveIndex(index)
+                        isDisabled
+                          ? undefined
+                          : () => setActiveValue(option.value)
                       }
                       onMouseDown={
                         isDisabled
@@ -397,7 +398,9 @@ const Combobox: ComboboxComponent = React.forwardRef<
                             }
                       }
                       onClick={
-                        isDisabled ? undefined : () => selectOption(option)
+                        isDisabled
+                          ? undefined
+                          : () => selectOption(option.value)
                       }
                     >
                       {option.label}

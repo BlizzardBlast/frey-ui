@@ -51,3 +51,38 @@ describe('FileUpload.Trigger disabled asChild behavior', () => {
     expect(inputClick).not.toHaveBeenCalled();
   });
 });
+
+it('cancels capture and auxiliary actions from disabled triggers and children', () => {
+  const action = vi.fn();
+  render(
+    <FileUpload label='Attachment'>
+      <FileUpload.Trigger
+        disabled
+        asChild
+        onClickCapture={action}
+        onAuxClickCapture={action}
+        onAuxClick={action}
+      >
+        <a
+          href='#attach'
+          onClickCapture={action}
+          onAuxClickCapture={action}
+          onAuxClick={action}
+          aria-disabled={false}
+        >
+          Choose
+        </a>
+      </FileUpload.Trigger>
+    </FileUpload>
+  );
+  const link = screen.getByRole('link');
+  expect(link).toHaveAttribute('aria-disabled', 'true');
+  expect(fireEvent.click(link)).toBe(false);
+  expect(
+    fireEvent(
+      link,
+      new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true })
+    )
+  ).toBe(false);
+  expect(action).not.toHaveBeenCalled();
+});

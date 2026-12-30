@@ -121,6 +121,8 @@
 }
 
 .combobox_option_active {
+  outline: 2px solid var(--frey-focus-ring);
+  outline-offset: -2px;
   background-color: var(--frey-color-surface-subtle, #f3f4f6);
 }
 

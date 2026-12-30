@@ -4,6 +4,7 @@ import { axe } from 'jest-axe';
 import { createRef, useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import Button from '../Button';
+import Combobox from '../Combobox';
 import ThemeProvider from '../ThemeProvider';
 import { createMockRect } from '../utils/testUtils';
 import Popover from './index';
@@ -399,7 +400,10 @@ describe('Popover', () => {
     );
 
     await waitFor(() => expect(outside).toHaveAttribute('inert'));
-    expect(outside).toHaveAttribute('aria-hidden', 'false');
+    expect(outside).toHaveAttribute(
+      'aria-hidden',
+      'inert' in document.body ? 'false' : 'true'
+    );
     expect(liveRegion.closest('[inert], [aria-hidden="true"]')).toBeNull();
 
     rerender(
@@ -504,4 +508,49 @@ describe('Popover', () => {
 
     expect(results).toHaveNoViolations();
   });
+});
+
+it('closes a no-results list and its containing popover on separate Escape presses', async () => {
+  const user = userEvent.setup();
+  render(
+    <Popover defaultOpen>
+      <Popover.Trigger>Search</Popover.Trigger>
+      <Popover.Content aria-label='Picker'>
+        <Combobox label='Find' options={[]} />
+      </Popover.Content>
+    </Popover>
+  );
+  const input = screen.getByRole('combobox');
+  await user.click(input);
+  expect(screen.getByText('No results found')).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByText('No results found')).toBeNull();
+  expect(input).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(screen.getByText('Search')).toHaveFocus();
+});
+
+it('links custom popup and slotted trigger IDs without overriding an explicit name', () => {
+  const view = (name?: string) => (
+    <Popover defaultOpen>
+      <Popover.Trigger asChild>
+        <button id='settings' type='button'>
+          Settings
+        </button>
+      </Popover.Trigger>
+      <Popover.Content id='panel' aria-label={name}>
+        Preferences
+      </Popover.Content>
+    </Popover>
+  );
+  const { rerender } = render(view());
+  const panel = screen.getByRole('dialog', { name: 'Settings' });
+  expect(panel).toHaveAttribute('aria-modal', 'true');
+  expect(screen.getByText('Settings')).toHaveAttribute(
+    'aria-controls',
+    'panel'
+  );
+  rerender(view('Workspace preferences'));
+  expect(panel).toHaveAccessibleName('Workspace preferences');
 });

@@ -3,7 +3,7 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ThemeProvider from '../ThemeProvider';
-import Portal from './Portal';
+import Portal, { PortalHost } from './Portal';
 
 describe('Portal', () => {
   afterEach(() => {
@@ -98,4 +98,13 @@ describe('Portal', () => {
 
     expect(markup).toBe('');
   });
+});
+
+it('never falls back to the body while the nearest host is pending', () => {
+  render(
+    <PortalHost.Provider value={null}>
+      <Portal>Pending</Portal>
+    </PortalHost.Provider>
+  );
+  expect(document.querySelector('[data-frey-portal]')).toBeNull();
 });

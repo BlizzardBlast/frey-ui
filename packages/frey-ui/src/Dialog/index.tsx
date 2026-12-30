@@ -1,9 +1,10 @@
 import clsx from 'clsx';
 import React, { createContext, useContext, useId } from 'react';
+import { useDismissibleLayer } from '../floating/dismissibleLayer';
 import { useControllableValue } from '../hooks/useControllableState';
 import { CloseIcon } from '../Icons';
 import { mergeRefs } from '../utils/mergeRefs';
-import Portal from '../utils/Portal';
+import Portal, { PortalHost } from '../utils/Portal';
 import { Slot } from '../utils/slot';
 import styles from './dialog.module.css';
 
@@ -110,6 +111,7 @@ const DialogTrigger: DialogTriggerComponent = React.forwardRef<
       <Slot
         ref={ref}
         {...triggerProps}
+        type={type ?? 'button'}
         onClick={handleClick}
         aria-haspopup='dialog'
         aria-expanded={open}
@@ -149,6 +151,29 @@ type DialogContentComponent = React.ForwardRefExoticComponent<
   Readonly<DialogContentProps> & React.RefAttributes<HTMLDialogElement>
 >;
 
+// Fallback dialogs can close in either order, including a parent unmounting
+// its open child. Only the last cleanup should restore scrolling.
+const scrollLocks = new WeakMap<
+  HTMLElement,
+  { count: number; overflow: string }
+>();
+
+function lockScroll(body: HTMLElement): () => void {
+  const lock = scrollLocks.get(body) ?? {
+    count: 0,
+    overflow: body.style.overflow,
+  };
+  lock.count++;
+  scrollLocks.set(body, lock);
+  body.style.overflow = 'hidden';
+  return () => {
+    if (--lock.count === 0) {
+      body.style.overflow = lock.overflow;
+      scrollLocks.delete(body);
+    }
+  };
+}
+
 const DialogContent: DialogContentComponent = React.forwardRef<
   HTMLDialogElement,
   Readonly<DialogContentProps>
@@ -162,13 +187,27 @@ const DialogContent: DialogContentComponent = React.forwardRef<
     containerClassName,
     children,
     'aria-labelledby': ariaLabelledBy,
+    'aria-label': ariaLabel,
     'aria-describedby': ariaDescribedBy,
     ...props
   },
   ref
 ) {
-  const { open, onOpenChange, idPrefix, hasDescription } = useDialogContext();
+  const {
+    open: requestedOpen,
+    onOpenChange,
+    idPrefix,
+    hasDescription,
+  } = useDialogContext();
+  // A nested portal renders no node while the parent host is pending.
+  const parentHost = useContext(PortalHost);
+  const open = requestedOpen && parentHost !== null;
   const dialogRef = React.useRef<HTMLDialogElement | null>(null);
+  const [host, setHost] = React.useState<HTMLDialogElement | null>(null);
+  const contentRef = React.useMemo(
+    () => mergeRefs<HTMLDialogElement>(dialogRef, ref, setHost),
+    [ref]
+  );
   const previousFocusedElementRef = React.useRef<HTMLElement | null>(null);
   const [mounted, setMounted] = React.useState(open);
 
@@ -186,12 +225,12 @@ const DialogContent: DialogContentComponent = React.forwardRef<
 
       return;
     }
-
-    previousFocusedElementRef.current?.focus();
-    previousFocusedElementRef.current = null;
   }, [open]);
 
+  // Reconcile even when the owner declines an unexpected native close.
+  const [needsReopen, setNeedsReopen] = React.useState(false);
   React.useEffect(() => {
+    if (needsReopen) setNeedsReopen(false);
     if (!mounted) return;
 
     const dialogElement = dialogRef.current;
@@ -220,50 +259,39 @@ const DialogContent: DialogContentComponent = React.forwardRef<
       }
     }
 
+    previousFocusedElementRef.current?.focus();
+    previousFocusedElementRef.current = null;
     const timer = setTimeout(() => setMounted(false), 250);
 
     return () => clearTimeout(timer);
+  }, [open, mounted, needsReopen]);
+
+  useDismissibleLayer({
+    open:
+      open &&
+      (typeof HTMLDialogElement === 'undefined' ||
+        typeof HTMLDialogElement.prototype.showModal !== 'function'),
+    referenceRef: previousFocusedElementRef,
+    floatingRef: dialogRef,
+    closeOnEscape,
+    closeOnOutsidePointerDown: false,
+    onDismiss: () => onOpenChange(false),
+  });
+
+  React.useEffect(() => {
+    if (!open || !mounted) return;
+
+    const dialogElement = dialogRef.current;
+
+    if (!dialogElement || typeof dialogElement.showModal === 'function') return;
+
+    return lockScroll(dialogElement.ownerDocument.body);
   }, [open, mounted]);
 
   React.useEffect(() => {
-    if (!open || !closeOnEscape) return;
-
     const dialogElement = dialogRef.current;
 
-    if (!dialogElement || typeof dialogElement.showModal === 'function') return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onOpenChange(false);
-      }
-    };
-
-    document.addEventListener('keydown', handleEscape);
-
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [open, closeOnEscape, onOpenChange]);
-
-  React.useEffect(() => {
-    if (!open) return;
-
-    const dialogElement = dialogRef.current;
-
-    if (!dialogElement || typeof dialogElement.showModal === 'function') return;
-
-    const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [open]);
-
-  React.useEffect(() => {
-    const dialogElement = dialogRef.current;
-
-    if (!dialogElement || !closeOnOverlayClick) return;
+    if (!mounted || !dialogElement || !closeOnOverlayClick) return;
 
     const handleDialogClick = (event: MouseEvent) => {
       if (event.target === dialogElement) {
@@ -274,7 +302,7 @@ const DialogContent: DialogContentComponent = React.forwardRef<
     dialogElement.addEventListener('click', handleDialogClick);
 
     return () => dialogElement.removeEventListener('click', handleDialogClick);
-  }, [closeOnOverlayClick, onOpenChange]);
+  }, [mounted, closeOnOverlayClick, onOpenChange]);
 
   if (typeof document === 'undefined' || !mounted) return null;
 
@@ -285,17 +313,22 @@ const DialogContent: DialogContentComponent = React.forwardRef<
     <Portal>
       <dialog
         id={dialogId}
-        ref={mergeRefs(dialogRef, ref)}
-        aria-labelledby={ariaLabelledBy ?? titleId}
+        ref={contentRef}
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : titleId)}
         aria-describedby={describedBy}
         className={clsx(styles.dialog_root, containerClassName)}
         onCancel={(event) => {
-          if (!closeOnEscape) {
-            event.preventDefault();
-          }
+          // React propagates a nested dialog's native events through portals.
+          if (event.target !== event.currentTarget) return;
+          event.preventDefault();
+          if (closeOnEscape) onOpenChange(false);
         }}
-        onClose={() => {
-          if (open) {
+        onClose={(event) => {
+          if (event.target !== event.currentTarget) return;
+          // A queued close from a previous opening can arrive after showModal.
+          if (open && !event.currentTarget.open) {
+            setNeedsReopen(true);
             onOpenChange(false);
           }
         }}
@@ -312,7 +345,11 @@ const DialogContent: DialogContentComponent = React.forwardRef<
             </button>
           )}
 
-          {children}
+          {/* Release nested focus scopes as soon as close is accepted.
+              The panel itself remains mounted for its exit transition. */}
+          <PortalHost.Provider value={open ? host : null}>
+            {children}
+          </PortalHost.Provider>
         </div>
       </dialog>
     </Portal>

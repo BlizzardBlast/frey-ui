@@ -1,8 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import Button from '../Button';
+import DropdownMenu from '../DropdownMenu';
+import Portal from '../utils/Portal';
 import Dialog from './index';
 
 describe('Dialog', () => {
@@ -253,11 +261,13 @@ describe('Dialog', () => {
     fireEvent(dialog, cancelEvent);
     expect(cancelEvent.defaultPrevented).toBe(true);
 
+    dialog.removeAttribute('open');
     fireEvent(dialog, new Event('close', { bubbles: true }));
+    expect(dialog).toHaveAttribute('open');
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('does not prevent cancel default behavior when closeOnEscape is enabled', () => {
+  it('requests a controlled close without letting native cancel preempt the owner', () => {
     render(
       <Dialog open>
         <Dialog.Content>
@@ -277,7 +287,8 @@ describe('Dialog', () => {
 
     fireEvent(dialog, cancelEvent);
 
-    expect(cancelEvent.defaultPrevented).toBe(false);
+    expect(cancelEvent.defaultPrevented).toBe(true);
+    expect(dialog).toHaveAttribute('open');
   });
 
   it('calls onOpenChange when clicking overlay backdrop', async () => {
@@ -300,7 +311,7 @@ describe('Dialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('does not close from overlay when closeOnOutsideClick is false', async () => {
+  it('does not close from overlay when closeOnOverlayClick is false', async () => {
     const onOpenChange = vi.fn();
     const user = userEvent.setup();
 
@@ -584,6 +595,8 @@ describe('Dialog', () => {
           'close',
           closeDescriptor
         );
+      } else {
+        Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
       }
 
       vi.useRealTimers();
@@ -695,4 +708,181 @@ describe('Dialog', () => {
 
     expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-describedby');
   });
+});
+
+it('keeps the dialog open until accepted and ignores a stale native close after reopening', () => {
+  const change = vi.fn();
+  const view = (open: boolean) => (
+    <Dialog open={open} onOpenChange={change}>
+      <Dialog.Trigger>Open</Dialog.Trigger>
+      <Dialog.Content>
+        <Dialog.Title>Owner</Dialog.Title>
+      </Dialog.Content>
+    </Dialog>
+  );
+  const { rerender } = render(view(true));
+  const dialog = screen.getByRole('dialog');
+  fireEvent(dialog, new Event('cancel', { cancelable: true }));
+  expect(change).toHaveBeenCalledExactlyOnceWith(false);
+  expect(screen.getByText('Open')).toHaveAttribute('aria-expanded', 'true');
+  rerender(view(false));
+  expect(dialog).not.toHaveAttribute('open');
+  rerender(view(true));
+  fireEvent(dialog, new Event('close'));
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(dialog).toHaveAttribute('open');
+});
+
+it('releases an open menu and restores focus before the dialog exit animation ends', async () => {
+  const menuChange = vi.fn();
+  const view = (open: boolean) => (
+    <Dialog open={open}>
+      <Dialog.Trigger>Settings</Dialog.Trigger>
+      <Dialog.Content>
+        <Dialog.Title>Preferences</Dialog.Title>
+        <DropdownMenu defaultOpen onOpenChange={menuChange}>
+          <DropdownMenu.Trigger>Pick</DropdownMenu.Trigger>
+          <DropdownMenu.Content>
+            <DropdownMenu.Item>Blue</DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu>
+      </Dialog.Content>
+    </Dialog>
+  );
+  const { rerender } = render(view(false));
+  const trigger = screen.getByText('Settings');
+  trigger.focus();
+  rerender(view(true));
+  await waitFor(() => expect(screen.getByText('Blue')).toHaveFocus());
+  rerender(view(false));
+  expect(document.querySelector('dialog')).not.toHaveAttribute('open');
+  expect(document.querySelector('[role=menu]')).toBeNull();
+  expect(trigger.closest('[inert]')).toBeNull();
+  expect(trigger).toHaveFocus();
+  fireEvent.keyDown(trigger, { key: 'Escape' });
+  expect(menuChange).not.toHaveBeenCalled();
+});
+
+it('mounts descendant portals directly under the nearest dialog', () => {
+  const { unmount } = render(
+    <Dialog defaultOpen>
+      <Dialog.Content>
+        <Dialog.Title>Settings</Dialog.Title>
+        <Portal>
+          <button type='button'>Choice</button>
+        </Portal>
+      </Dialog.Content>
+    </Dialog>
+  );
+  expect(screen.getByText('Choice').parentElement?.parentElement).toBe(
+    screen.getByRole('dialog')
+  );
+  unmount();
+  expect(document.querySelector('[data-frey-portal]')).toBeNull();
+});
+
+it('connects a default-open menu to its dialog before isolating and focusing', async () => {
+  render(
+    <Dialog defaultOpen>
+      <Dialog.Content>
+        <Dialog.Title>Settings</Dialog.Title>
+        <DropdownMenu defaultOpen initialFocus='selected'>
+          <DropdownMenu.Trigger>Pick</DropdownMenu.Trigger>
+          <DropdownMenu.Content>
+            <DropdownMenu.RadioGroup
+              aria-label='Theme'
+              value='dark'
+              onValueChange={vi.fn()}
+            >
+              <DropdownMenu.RadioItem value='light'>
+                Light
+              </DropdownMenu.RadioItem>
+              <DropdownMenu.RadioItem value='dark'>Dark</DropdownMenu.RadioItem>
+            </DropdownMenu.RadioGroup>
+          </DropdownMenu.Content>
+        </DropdownMenu>
+      </Dialog.Content>
+    </Dialog>
+  );
+  const selected = await screen.findByRole('menuitemradio', { name: 'Dark' });
+  expect(selected.closest('dialog')).toBeInTheDocument();
+  expect(selected.closest('[inert]')).toBeNull();
+  expect(selected).toHaveFocus();
+  selected.hidden = true;
+  await waitFor(() => expect(screen.getByText('Light')).toHaveFocus());
+});
+
+it.each([true, false])(
+  'handles nested cancel only in the child (closeOnEscape=%s)',
+  (closeOnEscape) => {
+    const parent = vi.fn();
+    const child = vi.fn();
+    render(
+      <Dialog open onOpenChange={parent}>
+        <Dialog.Content>
+          <Dialog.Title>Parent</Dialog.Title>
+          <Dialog open onOpenChange={child}>
+            <Dialog.Content closeOnEscape={closeOnEscape}>
+              <Dialog.Title>Child</Dialog.Title>
+            </Dialog.Content>
+          </Dialog>
+        </Dialog.Content>
+      </Dialog>
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Child' });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(child).toHaveBeenCalledTimes(closeOnEscape ? 1 : 0);
+    fireEvent(dialog, new Event('close'));
+    expect(parent).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Parent' })).toHaveAttribute(
+      'open'
+    );
+  }
+);
+
+it('restores the original body overflow after the last fallback dialog unmounts', () => {
+  const original = document.body.style.overflow;
+  const descriptor = Object.getOwnPropertyDescriptor(
+    HTMLDialogElement.prototype,
+    'showModal'
+  );
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: undefined,
+  });
+  document.body.style.overflow = 'auto';
+  try {
+    const view = (first: boolean) => (
+      <>
+        {first && (
+          <Dialog open>
+            <Dialog.Content>
+              <Dialog.Title>First</Dialog.Title>
+            </Dialog.Content>
+          </Dialog>
+        )}
+        <Dialog open>
+          <Dialog.Content>
+            <Dialog.Title>Second</Dialog.Title>
+          </Dialog.Content>
+        </Dialog>
+      </>
+    );
+    const { rerender, unmount } = render(view(true));
+    expect(document.body.style.overflow).toBe('hidden');
+    rerender(view(false));
+    expect(document.body.style.overflow).toBe('hidden');
+    unmount();
+    expect(document.body.style.overflow).toBe('auto');
+  } finally {
+    document.body.style.overflow = original;
+    if (descriptor)
+      Object.defineProperty(
+        HTMLDialogElement.prototype,
+        'showModal',
+        descriptor
+      );
+    else
+      delete (HTMLDialogElement.prototype as { showModal?: unknown }).showModal;
+  }
 });

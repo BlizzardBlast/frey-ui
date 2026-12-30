@@ -48,13 +48,7 @@ export type DateSegment = 'era' | 'year' | 'month' | 'day';
 export type DateSegmentLabels = Partial<Record<DateSegment, string>>;
 
 export type FirstDayOfWeek =
-  | 'sun'
-  | 'mon'
-  | 'tue'
-  | 'wed'
-  | 'thu'
-  | 'fri'
-  | 'sat';
+  'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
 ```
 
 ### `DateField`

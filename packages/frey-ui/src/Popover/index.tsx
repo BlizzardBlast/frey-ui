@@ -3,8 +3,9 @@ import React, { useId } from 'react';
 import { useDismissibleLayer } from '../floating/dismissibleLayer';
 import { type FocusGuardLabels, FocusScope } from '../floating/FocusScope';
 import { useFloatingPosition } from '../floating/useFloatingPosition';
+import { usePopupIds } from '../floating/usePopupIds';
 import { useControllableValue } from '../hooks/useControllableState';
-import { mergeRefs } from '../utils/mergeRefs';
+import { useMergedRefs } from '../utils/mergeRefs';
 import Portal from '../utils/Portal';
 import { Slot } from '../utils/slot';
 import styles from './popover.module.css';
@@ -15,6 +16,8 @@ type PopoverContextValue = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   idPrefix: string;
+  triggerId?: string;
+  contentId?: string;
   triggerRef: React.RefObject<HTMLElement | null>;
   floatingRef: React.RefObject<HTMLElement | null>;
   setReference: (node: HTMLElement | null) => void;
@@ -76,6 +79,7 @@ const PopoverRoot: PopoverRootComponent = function Popover({
     alignment: 'center',
     offset,
   });
+  const { triggerId, contentId } = usePopupIds(triggerRef, floatingRef);
   useDismissibleLayer({
     open: currentOpen,
     referenceRef: triggerRef,
@@ -89,6 +93,8 @@ const PopoverRoot: PopoverRootComponent = function Popover({
       open: currentOpen,
       onOpenChange: handleOpenChange,
       idPrefix,
+      triggerId,
+      contentId,
       triggerRef,
       floatingRef,
       setReference,
@@ -99,6 +105,8 @@ const PopoverRoot: PopoverRootComponent = function Popover({
       currentOpen,
       handleOpenChange,
       idPrefix,
+      triggerId,
+      contentId,
       triggerRef,
       floatingRef,
       setReference,
@@ -131,9 +139,9 @@ const PopoverTrigger: PopoverTriggerComponent = React.forwardRef<
   { children, asChild = false, onClick, type, ...triggerProps },
   ref
 ) {
-  const { open, onOpenChange, idPrefix, triggerRef, setReference } =
+  const { open, onOpenChange, idPrefix, contentId, triggerRef, setReference } =
     usePopoverContext();
-  const mergedRef = mergeRefs(
+  const mergedRef = useMergedRefs(
     ref,
     triggerRef,
     setReference as React.RefCallback<HTMLElement>
@@ -145,11 +153,12 @@ const PopoverTrigger: PopoverTriggerComponent = React.forwardRef<
     }
   };
   const referenceProps: React.HTMLAttributes<HTMLElement> = {
+    id: `${idPrefix}-trigger`,
     ...triggerProps,
     onClick: handleClick,
     'aria-haspopup': 'dialog',
     'aria-expanded': open,
-    'aria-controls': `${idPrefix}-content`,
+    'aria-controls': contentId,
   };
 
   if (asChild) {
@@ -160,7 +169,7 @@ const PopoverTrigger: PopoverTriggerComponent = React.forwardRef<
     }
 
     return (
-      <Slot ref={mergedRef} {...referenceProps}>
+      <Slot ref={mergedRef} {...referenceProps} type={type ?? 'button'}>
         {children}
       </Slot>
     );
@@ -205,12 +214,14 @@ const PopoverContent: PopoverContentComponent = React.forwardRef<
   const {
     open,
     idPrefix,
+    triggerId,
     triggerRef,
     floatingRef,
     setFloating,
     floatingStyles,
   } = usePopoverContext();
 
+  const contentRef = useMergedRefs<HTMLDivElement>(ref, setFloating);
   if (!open) return null;
 
   return (
@@ -224,7 +235,10 @@ const PopoverContent: PopoverContentComponent = React.forwardRef<
       >
         <div
           id={`${idPrefix}-content`}
-          ref={mergeRefs(ref, setFloating as React.RefCallback<HTMLDivElement>)}
+          role='dialog'
+          aria-modal='true'
+          aria-labelledby={props['aria-label'] ? undefined : triggerId}
+          ref={contentRef}
           className={clsx(styles.popover_content, className)}
           style={{
             ...floatingStyles,

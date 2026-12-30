@@ -2,14 +2,8 @@ import { Field, type FieldProps } from 'frey-ui';
 import { useState } from 'react';
 import preview from '../../../.storybook/preview';
 
-const baseInputStyle = {
-  width: '100%',
-  border: '1px solid var(--frey-color-border-default, #cbd5e1)',
-  borderRadius: 8,
-  padding: '0.5rem 0.75rem',
-  backgroundColor: 'var(--frey-color-surface-primary, #ffffff)',
-  color: 'var(--frey-color-text-primary, #0f172a)',
-} as const;
+const inputClassName =
+  'w-full rounded-md border border-(--frey-color-border) bg-(--frey-color-surface) px-3 py-2 text-(--frey-color-text-primary) focus-visible:outline-2 focus-visible:outline-(--frey-focus-ring)';
 
 type FieldStoryProps = Pick<
   FieldProps,
@@ -35,7 +29,7 @@ const meta = preview.type<{ args: FieldStoryProps }>().meta({
   },
   decorators: [
     (Story) => (
-      <div style={{ width: 360 }}>
+      <div style={{ width: 360, maxWidth: 'calc(100vw - 32px)' }}>
         <Story />
       </div>
     ),
@@ -194,7 +188,7 @@ export const basic_field = meta.story({
           placeholder='you@example.com'
           aria-describedby={describedBy}
           aria-invalid={hasError || undefined}
-          style={baseInputStyle}
+          className={inputClassName}
         />
       )}
     </Field>
@@ -216,7 +210,7 @@ export const with_error = meta.story({
           defaultValue='frey-ui'
           aria-describedby={describedBy}
           aria-invalid={hasError || undefined}
-          style={baseInputStyle}
+          className={inputClassName}
         />
       )}
     </Field>
@@ -278,7 +272,7 @@ export const controlled_field = meta.story({
             onChange={(event) => setValue(event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
-            style={baseInputStyle}
+            className={inputClassName}
           />
         )}
       </Field>
