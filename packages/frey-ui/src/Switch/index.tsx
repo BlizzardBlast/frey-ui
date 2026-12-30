@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import React, { useId } from 'react';
 import { useControllableValue } from '../hooks/useControllableState';
+import { useFormReset } from '../hooks/useFormReset';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './switch.module.css';
 
 export type SwitchSize = 'sm' | 'md' | 'lg';
@@ -48,11 +50,14 @@ const Switch: SwitchComponent = React.forwardRef<
 ) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const [currentChecked, setCurrentChecked] = useControllableValue<boolean>(
-    checked,
-    Boolean(defaultChecked)
-  );
+  const [currentChecked, setCurrentChecked, resetValue] =
+    useControllableValue<boolean>(checked, Boolean(defaultChecked));
 
+  const ownerRef = React.useRef<HTMLInputElement>(null);
+  const mergedRef = useMergedRefs(ownerRef, ref);
+  useFormReset(ownerRef, (input) => {
+    input.checked = resetValue();
+  });
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (event) => {
     setCurrentChecked(event.target.checked);
 
@@ -62,12 +67,11 @@ const Switch: SwitchComponent = React.forwardRef<
   const handleKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (
     event
   ) => {
-    if (event.key === 'Enter' && !disabled) {
+    onKeyDown?.(event);
+    if (event.key === 'Enter' && !disabled && !event.defaultPrevented) {
       event.preventDefault();
       event.currentTarget.click();
     }
-
-    onKeyDown?.(event);
   };
 
   return (
@@ -87,7 +91,7 @@ const Switch: SwitchComponent = React.forwardRef<
           onKeyDown={handleKeyDown}
           disabled={disabled}
           aria-checked={currentChecked}
-          ref={ref}
+          ref={mergedRef}
           {...inputProps}
         />
         <span className={styles.slider} aria-hidden='true'></span>

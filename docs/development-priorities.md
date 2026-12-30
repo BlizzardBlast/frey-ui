@@ -1,6 +1,6 @@
 # Development Priorities
 
-Last reviewed: 2026-08-06
+Last reviewed on 2026-12-28
 
 This document records the highest-value work for Frey UI across the whole
 library, not only new components. It covers component development, maintenance,
@@ -16,8 +16,8 @@ or the library changes its support policy.
 Do the next work in this order:
 
 1. Build a staged `DataTable` as the next major product-oriented component.
-2. Add package-consumer contract tests for published root and subpath imports.
-3. Expand critical browser tests from Chromium to Firefox and WebKit.
+2. Maintain the installed-package checks and review wildcard subpath policy.
+3. Extend Firefox and WebKit coverage to more controls.
 4. Improve adoption documentation and maintain a generated component-status
    inventory.
 
@@ -99,22 +99,13 @@ UI later or should remain application concerns.
 
 ## Priority 1: Harden the Published Package Contract
 
-### Add package-consumer smoke tests
+### Maintain the packed consumer tests
 
-The release workflow builds and tests the monorepo, but it should also verify the
-artifact exactly as an external consumer receives it.
-
-Add a CI fixture that:
-
-1. Runs `pnpm pack` for `packages/frey-ui`.
-2. Installs the generated tarball into a minimal consumer project.
-3. Type-checks and builds root imports such as `import { Button } from
-   'frey-ui'`.
-4. Type-checks and builds supported component subpath imports such as
-   `import Button from 'frey-ui/Button'`.
-5. Imports `frey-ui/theme.css`.
-6. Verifies both ESM and CommonJS entry points where practical.
-7. Confirms source maps point to usable source paths.
+Run `pnpm test:package` after building. CI and the release workflow exercise a
+clean install on each supported React major. The checks compare runtime and
+declaration exports, compile strict NodeNext and bundler consumers, build CSS
+with Vite and trace component source maps. Keep coverage aligned with new
+entries and update the peer matrix as supported React versions change.
 
 ### Make public subpaths intentional
 
@@ -134,23 +125,13 @@ This work should happen before the component count grows much further.
 
 ## Priority 2: Enforce Browser and Accessibility Claims
 
-### Add Firefox and WebKit smoke projects
+### Extend Firefox and WebKit coverage
 
-The package declares support for Chrome, Firefox, and Safari-era evergreen
-browsers, while the current Playwright configuration runs only Chromium.
-
-Add Firefox and WebKit projects for a focused smoke suite covering the highest
-risk interactions:
-
-- Dialog, Drawer, Popover, DropdownMenu, and CommandPalette focus behavior.
-- DateField editing and DatePicker opening, selection, and focus return.
-- FileUpload native input synchronization, drag/drop where supported, removal,
-  and form behavior.
-- Keyboard navigation for Accordion, Tabs, SegmentedControl, Combobox, and
-  Calendar.
-
-Keep the full Chromium suite if runtime is a concern, and run a smaller tagged
-cross-browser suite for pull requests or scheduled verification.
+The full Chromium suite runs alongside focused Firefox and WebKit regressions
+in CI and before publication. Current cases cover modal isolation, nested
+menus, calendar selection, keyboard navigation, reset, disabled links and
+focus return. Add cases for file selection, drag and drop, segmented date
+editing, Tabs and Accordion when extending those components.
 
 ### Preserve manual accessibility checks
 

@@ -28,9 +28,8 @@ const Skeleton: SkeletonComponent = React.forwardRef<
   { width, height, shape = 'rectangle', className, style },
   ref
 ) {
-  const resolvedWidth = shape === 'circle' && !width && height ? height : width;
-  const resolvedHeight =
-    shape === 'circle' && !height && width ? width : height;
+  const resolvedWidth = shape === 'circle' ? (width ?? height) : width;
+  const resolvedHeight = shape === 'circle' ? (height ?? width) : height;
 
   return (
     <span

@@ -143,3 +143,18 @@ describe('Switch', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+it('respects consumer cancellation before Enter toggles the switch', () => {
+  const onChange = vi.fn();
+  render(
+    <Switch
+      label='Shared'
+      onKeyDown={(event) => event.preventDefault()}
+      onChange={onChange}
+    />
+  );
+  const input = screen.getByRole('switch');
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(input).not.toBeChecked();
+  expect(onChange).not.toHaveBeenCalled();
+});

@@ -42,13 +42,6 @@ const meta = preview.type<{ args: CommandPaletteStoryProps }>().meta({
   parameters: {
     layout: 'centered',
   },
-  decorators: [
-    (Story) => (
-      <div style={{ width: 560, maxWidth: '100%' }}>
-        <Story />
-      </div>
-    ),
-  ],
   argTypes: {
     open: {
       control: { type: 'boolean' },
@@ -261,7 +254,7 @@ export const controlled_open_state = meta.story({
     };
 
     return (
-      <div style={{ display: 'grid', gap: 10, justifyItems: 'start' }}>
+      <>
         <Button onClick={() => handleOpenChange(true)}>
           Open controlled palette
         </Button>
@@ -275,7 +268,7 @@ export const controlled_open_state = meta.story({
             <CommandPalette.List>{base_palette_items()}</CommandPalette.List>
           </CommandPalette.Content>
         </CommandPalette>
-      </div>
+      </>
     );
   },
 });

@@ -10,6 +10,7 @@ import {
 import { getLocaleDirection } from '../date/dateLocale';
 import type { DateCalendar, DateValue, FirstDayOfWeek } from '../date/types';
 import { useDateLocale } from '../date/useDateLocale';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { useControllableValue } from '../hooks/useControllableState';
 import { ChevronDownIcon } from '../Icons/ChevronDownIcon';
 import styles from './calendar.module.css';
@@ -297,7 +298,7 @@ const Calendar: CalendarComponent = React.forwardRef<
   const buttonRefs = React.useRef(new Map<DateValue, HTMLButtonElement>());
   const handledFocusRequestRef = React.useRef(0);
 
-  React.useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     if (handledFocusRequestRef.current === storedState.focusRequestId) return;
     handledFocusRequestRef.current = storedState.focusRequestId;
     buttonRefs.current.get(calendarState.focusedValue)?.focus();

@@ -1,4 +1,5 @@
 .dialog_root {
+  --frey-dialog-closed-transform: translateY(0.75rem) scale(0.98);
   margin: 0;
   padding: 0;
   border: 0;
@@ -18,17 +19,25 @@
     display 0.22s ease allow-discrete;
 }
 
+.dialog_root:not([open]) {
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 0.22s ease,
+    visibility 0s linear 0.22s,
+    overlay 0.22s ease allow-discrete,
+    display 0.22s ease allow-discrete;
+}
+
 .dialog_root:focus {
   outline: none;
 }
 
-.dialog_root:open,
 .dialog_root[open] {
   opacity: 1;
 }
 
 @starting-style {
-  .dialog_root:open,
   .dialog_root[open] {
     opacity: 0;
   }
@@ -42,13 +51,11 @@
     display 0.22s ease allow-discrete;
 }
 
-.dialog_root:open::backdrop,
 .dialog_root[open]::backdrop {
   background-color: rgb(15 23 42 / 48%);
 }
 
 @starting-style {
-  .dialog_root:open::backdrop,
   .dialog_root[open]::backdrop {
     background-color: transparent;
   }
@@ -66,23 +73,21 @@
   box-shadow: 0 20px 40px rgb(0 0 0 / 24%);
   padding: 1.5rem; /* Increased padding */
   opacity: 0;
-  transform: translateY(0.75rem) scale(0.98);
+  transform: var(--frey-dialog-closed-transform);
   transition:
     opacity 0.22s ease,
     transform 0.22s ease;
 }
 
-.dialog_root:open .dialog_content,
 .dialog_root[open] .dialog_content {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
 
 @starting-style {
-  .dialog_root:open .dialog_content,
   .dialog_root[open] .dialog_content {
     opacity: 0;
-    transform: translateY(0.75rem) scale(0.98);
+    transform: var(--frey-dialog-closed-transform);
   }
 }
 
@@ -152,6 +157,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dialog_root,
+  .dialog_root:not([open]),
   .dialog_root::backdrop,
   .dialog_content,
   .dialog_close {

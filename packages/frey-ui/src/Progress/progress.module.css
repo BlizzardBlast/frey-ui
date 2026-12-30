@@ -86,7 +86,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress_track::-webkit-progress-value,
+  /* Engines can discard the entire selector list for an unknown pseudo-element. */
+  .progress_track::-webkit-progress-value {
+    transition: none;
+  }
+
   .progress_track::-moz-progress-bar {
     transition: none;
   }

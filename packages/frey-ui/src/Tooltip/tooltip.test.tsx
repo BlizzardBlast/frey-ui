@@ -258,3 +258,37 @@ describe('Tooltip', () => {
     vi.unstubAllGlobals();
   });
 });
+
+it('preserves the trigger description alongside an open tooltip', () => {
+  const view = (open: boolean) => (
+    <Tooltip id='tip' asChild content='Hint' open={open}>
+      <button type='button' aria-describedby='help'>
+        More
+      </button>
+    </Tooltip>
+  );
+  const { rerender } = render(view(true));
+  const trigger = screen.getByRole('button');
+  expect(trigger).toHaveAttribute('aria-describedby', 'help tip');
+  rerender(view(false));
+  expect(trigger).toHaveAttribute('aria-describedby', 'help');
+});
+
+it('keeps implicit trigger buttons from submitting and honors explicit submit', () => {
+  const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+  render(
+    <form onSubmit={submit}>
+      <Tooltip asChild content='More information'>
+        {/* biome-ignore lint/a11y/useButtonType: test the slotted default. */}
+        <button>Help</button>
+      </Tooltip>
+      <Tooltip asChild content='Store edits'>
+        <button type='submit'>Save</button>
+      </Tooltip>
+    </form>
+  );
+  fireEvent.click(screen.getByText('Help'));
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Save'));
+  expect(submit).toHaveBeenCalledTimes(1);
+});

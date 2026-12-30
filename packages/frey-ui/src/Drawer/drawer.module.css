@@ -1,6 +1,6 @@
 .drawer_root {
   place-items: stretch;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .drawer_root::backdrop {
@@ -8,18 +8,17 @@
   transition: background-color 0.22s ease;
 }
 
-.drawer_root:open::backdrop,
 .drawer_root[open]::backdrop {
   background-color: rgb(15 23 42 / 48%);
 }
 
 .drawer_root_left {
-  justify-items: start;
+  justify-items: left;
   align-items: stretch;
 }
 
 .drawer_root_right {
-  justify-items: end;
+  justify-items: right;
   align-items: stretch;
 }
 
@@ -42,18 +41,8 @@
   background-color: var(--frey-color-surface);
   color: var(--frey-color-text);
   box-shadow: 0 20px 40px rgb(0 0 0 / 24%);
-  opacity: 0;
-  transition:
-    opacity 0.22s ease,
-    transform 0.22s ease;
   overflow: auto;
   overflow-wrap: anywhere;
-}
-
-.drawer_root:open .drawer_content,
-.drawer_root[open] .drawer_content {
-  opacity: 1;
-  transform: translateX(0) translateY(0);
 }
 
 .drawer_content_left,
@@ -65,12 +54,12 @@
 
 .drawer_content_left {
   border-left: 0;
-  transform: translateX(-100%);
+  --frey-dialog-closed-transform: translateX(-100%);
 }
 
 .drawer_content_right {
   border-right: 0;
-  transform: translateX(100%);
+  --frey-dialog-closed-transform: translateX(100%);
 }
 
 .drawer_content_top,
@@ -82,12 +71,12 @@
 
 .drawer_content_top {
   border-top: 0;
-  transform: translateY(-100%);
+  --frey-dialog-closed-transform: translateY(-100%);
 }
 
 .drawer_content_bottom {
   border-bottom: 0;
-  transform: translateY(100%);
+  --frey-dialog-closed-transform: translateY(100%);
 }
 
 .drawer_header {
@@ -118,15 +107,13 @@
     box-shadow: none;
   }
 
-  .drawer_root:open::backdrop,
   .drawer_root[open]::backdrop {
     background-color: Canvas;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer_root::backdrop,
-  .drawer_content {
+  .drawer_root::backdrop {
     transition: none;
   }
 }

@@ -33,7 +33,7 @@ describe('Avatar', () => {
 
     vi.stubGlobal('Image', SuccessfulImage);
 
-    render(
+    const { rerender } = render(
       <Avatar
         src='https://example.com/avatar.jpg'
         alt='Loaded user'
@@ -48,6 +48,17 @@ describe('Avatar', () => {
     });
 
     expect(screen.queryByText('LU')).not.toBeInTheDocument();
+    rerender(<Avatar src='https://example.com/avatar.jpg' fallback='LU' />);
+    expect(screen.getByRole('img', { name: 'LU' })).toHaveAttribute(
+      'alt',
+      'LU'
+    );
+    rerender(<Avatar src='https://example.com/avatar.jpg' />);
+    expect(screen.getByRole('presentation')).toHaveAttribute('alt', '');
+    rerender(
+      <Avatar src='https://example.com/avatar.jpg' alt='' fallback='LU' />
+    );
+    expect(screen.getByRole('presentation')).toHaveAttribute('alt', '');
   });
 
   it('renders fallback when image loading fails', async () => {

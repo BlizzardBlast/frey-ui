@@ -2,6 +2,9 @@ import clsx from 'clsx';
 import React from 'react';
 import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { useRadioGroupReset } from '../hooks/useFormReset';
+import { computeAriaProps } from '../utils/aria';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './radiogroup.module.css';
 
 export type RadioGroupOrientation = 'vertical' | 'horizontal';
@@ -63,17 +66,21 @@ const RadioGroup: RadioGroupComponent = React.forwardRef<
     id,
     className,
     style,
+    'aria-describedby': ariaDescribedBy,
+    'aria-invalid': ariaInvalid,
     ...groupProps
   },
   ref
 ) {
   const generatedName = React.useId();
   const groupName = name ?? generatedName;
-  const [selectedValue, setSelectedValue] = useControllableValue<string>(
-    value,
-    defaultValue ?? ''
-  );
+  const [selectedValue, setSelectedValue, resetValue] = useControllableValue<
+    string | null
+  >(value, defaultValue ?? null);
 
+  const ownerRef = React.useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRefs(ownerRef, ref);
+  useRadioGroupReset(ownerRef, groupName, resetValue);
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (event) => {
     setSelectedValue(event.target.value);
 
@@ -95,12 +102,16 @@ const RadioGroup: RadioGroupComponent = React.forwardRef<
     >
       {({ inputId, labelId, describedBy, hasError }) => (
         <div
-          ref={ref}
+          ref={mergedRef}
           id={inputId}
           role='radiogroup'
           aria-labelledby={labelId}
-          aria-describedby={describedBy}
-          aria-invalid={hasError || undefined}
+          {...computeAriaProps(
+            hasError,
+            describedBy,
+            ariaDescribedBy,
+            ariaInvalid
+          )}
           className={clsx(
             styles.radio_group,
             OrientationClassMap[orientation],

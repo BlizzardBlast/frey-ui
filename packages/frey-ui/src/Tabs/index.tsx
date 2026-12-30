@@ -1,12 +1,15 @@
 import clsx from 'clsx';
 import React, { createContext, useContext, useId } from 'react';
-import { useControllableValue } from '../hooks/useControllableState';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { useRovingCollection } from '../hooks/useRovingCollection';
-import { mergeRefs } from '../utils/mergeRefs';
+import { encodeIdPart } from '../utils/aria';
+import { useMergedRefs } from '../utils/mergeRefs';
+import { composeEventHandlers } from '../utils/slot';
 import styles from './tabs.module.css';
 
 type TabsContextValue = {
-  value: string;
+  entry: string | null;
+  value: string | undefined;
   onValueChange: (value: string) => void;
   idPrefix: string;
   triggerCollection: ReturnType<typeof useRovingCollection>;
@@ -43,32 +46,88 @@ const TabsRoot: TabsRootComponent = React.forwardRef<
 ) {
   const idPrefix = useId();
   const triggerCollection = useRovingCollection();
-  const [currentValue, setCurrentValue] = useControllableValue<string>(
-    value,
-    defaultValue ?? '',
-    onValueChange
+  const [local, setLocal] = React.useState(defaultValue);
+  const currentValue = value ?? local;
+  const [entry, setEntry] = React.useState<string | null>(null);
+  const root = React.useRef<HTMLDivElement>(null);
+  const rootRef = useMergedRefs(root, ref);
+  const controlled = value !== undefined;
+  const handleValueChange = React.useCallback(
+    (next: string) => {
+      if (!controlled) setLocal(next);
+      onValueChange?.(next);
+    },
+    [controlled, onValueChange]
   );
 
-  const handleValueChange = React.useCallback(
-    (nextValue: string) => {
-      setCurrentValue(nextValue);
-    },
-    [setCurrentValue]
-  );
+  const reconcile = React.useCallback(() => {
+    const eligible = triggerCollection.getEnabledElements();
+    const selected = eligible.find(
+      (element) =>
+        triggerCollection.findItemIdByElement(element) === currentValue
+    );
+    const next = triggerCollection.findItemIdByElement(
+      selected ?? eligible[0] ?? null
+    );
+    setEntry(next);
+    if (!controlled && next !== null) setLocal(next);
+  }, [triggerCollection, currentValue, controlled]);
+
+  useClientLayoutEffect(() => {
+    const node = root.current as HTMLDivElement;
+    const observer = new MutationObserver(reconcile);
+    let disposed = false;
+    function observe() {
+      if (disposed) return;
+      reconcile();
+      const attributeFilter = [
+        'class',
+        'disabled',
+        'hidden',
+        'style',
+        'inert',
+        'id',
+        'open',
+      ];
+      observer.observe(node, {
+        subtree: true,
+        childList: true,
+        attributeFilter,
+      });
+      // A dialog, details element or hidden wrapper can reveal the entire
+      // list without mutating any tabs. Ignore unrelated sibling subtrees.
+      for (
+        let parent = node.parentElement;
+        parent;
+        parent = parent.parentElement
+      ) {
+        observer.observe(parent, { attributeFilter });
+      }
+    }
+
+    // A parent portal attaches its container later in the same commit.
+    if (node.isConnected) observe();
+    else queueMicrotask(observe);
+    return () => {
+      disposed = true;
+      observer.disconnect();
+    };
+  }, [reconcile]);
 
   const contextValue = React.useMemo(
     () => ({
       value: currentValue,
+      entry,
       onValueChange: handleValueChange,
       idPrefix,
       triggerCollection,
     }),
-    [currentValue, handleValueChange, idPrefix, triggerCollection]
+    [currentValue, entry, handleValueChange, idPrefix, triggerCollection]
   );
 
   return (
     <TabsContext.Provider value={contextValue}>
-      <div ref={ref} className={clsx(styles.tabs, className)} {...props} />
+      <div ref={rootRef} className={clsx(styles.tabs, className)} {...props} />
     </TabsContext.Provider>
   );
 });
@@ -107,20 +166,28 @@ const TabsTrigger: TabsTriggerComponent = React.forwardRef<
   HTMLButtonElement,
   Readonly<TabsTriggerProps>
 >(function TabsTrigger(
-  { value: triggerValue, className, disabled = false, ...props },
+  {
+    value: triggerValue,
+    className,
+    disabled = false,
+    onClick,
+    onKeyDown,
+    ...props
+  },
   ref
 ) {
   const {
     value: selectedValue,
+    entry,
     onValueChange,
     idPrefix,
     triggerCollection,
   } = useTabsContext();
   const isSelected = selectedValue === triggerValue;
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
-  const mergedRef = mergeRefs(ref, triggerRef);
+  const mergedRef = useMergedRefs(ref, triggerRef);
 
-  React.useEffect(() => {
+  useClientLayoutEffect(() => {
     triggerCollection.registerItem(triggerValue, triggerRef.current, {
       disabled,
       value: triggerValue,
@@ -133,12 +200,12 @@ const TabsTrigger: TabsTriggerComponent = React.forwardRef<
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     const currentId = triggerCollection.findItemIdByElement(e.currentTarget);
-    if (!currentId) return;
+    if (currentId === null) return;
 
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       const nextId = triggerCollection.focusNext(currentId);
-      if (nextId) {
+      if (nextId !== null) {
         onValueChange(nextId);
       }
       return;
@@ -147,7 +214,7 @@ const TabsTrigger: TabsTriggerComponent = React.forwardRef<
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       const previousId = triggerCollection.focusPrevious(currentId);
-      if (previousId) {
+      if (previousId !== null) {
         onValueChange(previousId);
       }
       return;
@@ -156,7 +223,7 @@ const TabsTrigger: TabsTriggerComponent = React.forwardRef<
     if (e.key === 'Home') {
       e.preventDefault();
       const firstId = triggerCollection.focusFirst();
-      if (firstId) {
+      if (firstId !== null) {
         onValueChange(firstId);
       }
       return;
@@ -165,7 +232,7 @@ const TabsTrigger: TabsTriggerComponent = React.forwardRef<
     if (e.key === 'End') {
       e.preventDefault();
       const lastId = triggerCollection.focusLast();
-      if (lastId) {
+      if (lastId !== null) {
         onValueChange(lastId);
       }
     }
@@ -176,13 +243,13 @@ const TabsTrigger: TabsTriggerComponent = React.forwardRef<
       ref={mergedRef}
       type='button'
       role='tab'
-      id={`${idPrefix}-tab-${triggerValue}`}
-      aria-controls={`${idPrefix}-panel-${triggerValue}`}
+      id={`${idPrefix}-tab-${encodeIdPart(triggerValue)}`}
+      aria-controls={`${idPrefix}-panel-${encodeIdPart(triggerValue)}`}
       aria-selected={isSelected}
-      tabIndex={isSelected ? 0 : -1}
+      tabIndex={entry === triggerValue ? 0 : -1}
       disabled={disabled}
-      onClick={() => onValueChange(triggerValue)}
-      onKeyDown={handleKeyDown}
+      onClick={composeEventHandlers(onClick, () => onValueChange(triggerValue))}
+      onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown)}
       className={clsx(styles.tabs_trigger, className)}
       {...props}
     />
@@ -216,8 +283,8 @@ const TabsContent: TabsContentComponent = React.forwardRef<
     <div
       ref={ref}
       role='tabpanel'
-      id={`${idPrefix}-panel-${contentValue}`}
-      aria-labelledby={`${idPrefix}-tab-${contentValue}`}
+      id={`${idPrefix}-panel-${encodeIdPart(contentValue)}`}
+      aria-labelledby={`${idPrefix}-tab-${encodeIdPart(contentValue)}`}
       className={clsx(styles.tabs_content, className)}
       {...props}
     >

@@ -56,7 +56,12 @@ describe('Chip', () => {
   it('treats anchors as interactive only when href is a non-empty string', () => {
     render(
       <>
-        <Chip as='a' label='Anchor with href' href='https://example.com' />
+        <Chip
+          as='a'
+          label='Anchor with href'
+          href='https://example.com'
+          type='application/pdf'
+        />
         <Chip as='a' label='Anchor without href' href='   ' />
       </>
     );
@@ -67,6 +72,8 @@ describe('Chip', () => {
 
     const plainAnchor = screen.getByText('Anchor without href').closest('a');
     expect(plainAnchor).not.toHaveClass(styles['chip-default-clickable']);
+    expect(plainAnchor).not.toHaveAttribute('href');
+    expect(screen.getByRole('link')).toHaveAttribute('type', 'application/pdf');
   });
 
   it('handles keyboard Enter on non-native interactive elements', async () => {
@@ -125,6 +132,17 @@ describe('Chip', () => {
     expect(button).toHaveAttribute('type', 'button');
   });
 
+  it('allows explicit form actions', async () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Chip as='button' label='Send' type='submit' />
+      </form>
+    );
+    await userEvent.setup().click(screen.getByRole('button'));
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
   it('has no accessibility violations', async () => {
     const { container } = render(<Chip label='A11y chip' />);
     const results = await axe(container);
@@ -140,4 +158,27 @@ describe('Chip', () => {
 
     expect(results).toHaveNoViolations();
   });
+});
+
+it('supports keyboard actions for anchors without a destination and respects cancellation', async () => {
+  const user = userEvent.setup();
+  const onClick = vi.fn();
+  const onKeyDown = vi.fn();
+  render(<Chip as='a' label='Run' onClick={onClick} onKeyDown={onKeyDown} />);
+  const chip = screen.getByRole('button', { name: 'Run' });
+  await user.tab();
+  expect(chip).toHaveFocus();
+  onKeyDown.mockImplementationOnce((event) => event.preventDefault());
+  await user.keyboard('{Enter} ');
+  expect(onKeyDown).toHaveBeenCalledTimes(2);
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+it('keeps native key handlers and an explicit tab order', async () => {
+  const onKeyDown = vi.fn();
+  render(<Chip as='button' tabIndex={-1} label='Save' onKeyDown={onKeyDown} />);
+  const chip = screen.getByRole('button');
+  expect(chip).toHaveAttribute('tabindex', '-1');
+  chip.focus();
+  await userEvent.setup().keyboard('{ArrowRight}');
+  expect(onKeyDown).toHaveBeenCalledTimes(1);
 });

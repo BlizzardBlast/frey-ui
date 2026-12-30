@@ -1,6 +1,11 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { ThemeContext } from '../ThemeProvider';
+
+// undefined means no dialog. null means its host is pending or closing.
+export const PortalHost: React.Context<HTMLElement | null | undefined> =
+  React.createContext<HTMLElement | null | undefined>(undefined);
 
 export type PortalProps = {
   children: React.ReactNode;
@@ -11,29 +16,31 @@ function Portal({
   children,
   container,
 }: Readonly<PortalProps>): React.ReactPortal | null {
+  const host = React.useContext(PortalHost);
+  const target = container ?? host;
   const themeContext = React.useContext(ThemeContext);
   const [portalNode] = React.useState<HTMLElement | null>(() => {
     if (typeof document === 'undefined') {
       return null;
     }
 
-    return document.createElement('div');
+    return (target?.ownerDocument ?? document).createElement('div');
   });
 
-  React.useEffect(() => {
-    if (!portalNode || typeof document === 'undefined') {
+  // Attach before descendant passive effects register modal isolation.
+  useClientLayoutEffect(() => {
+    if (!portalNode || target === null) {
       return;
     }
 
-    const targetContainer = container ?? document.body;
-
+    const targetContainer = target ?? portalNode.ownerDocument.body;
     portalNode.dataset.freyPortal = 'true';
     targetContainer.appendChild(portalNode);
 
     return () => {
       portalNode.remove();
     };
-  }, [container, portalNode]);
+  }, [target, portalNode]);
 
   React.useEffect(() => {
     if (!portalNode) {
@@ -52,7 +59,7 @@ function Portal({
     portalNode.dataset.freyHighContrast = String(themeContext.highContrast);
   }, [portalNode, themeContext]);
 
-  if (!portalNode) {
+  if (!portalNode || target === null) {
     return null;
   }
 

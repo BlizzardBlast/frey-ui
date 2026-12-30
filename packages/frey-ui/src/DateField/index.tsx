@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React, { useEffect, useMemo, useReducer, useRef } from 'react';
+import React, { useMemo, useReducer, useRef } from 'react';
 import {
   getCalendarDate,
   isDateWithinConstraints,
@@ -22,6 +22,7 @@ import type {
 import { useDateLocale } from '../date/useDateLocale';
 import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { useFormReset } from '../hooks/useFormReset';
 import { CloseIcon } from '../Icons/CloseIcon';
 import { DateFieldSegments } from './DateFieldSegments';
 import {
@@ -177,7 +178,7 @@ export const DateFieldControl: DateFieldControlComponent = React.forwardRef<
   );
   const parsedControlledValue = normalizeDateFieldValue(value, 'value');
   const { minDate, maxDate } = validateDateConstraints(minValue, maxValue);
-  const [committedValue, setCommittedValue] =
+  const [committedValue, setCommittedValue, resetValue] =
     useControllableValue<DateValue | null>(
       parsedControlledValue,
       parsedDefaultValue,
@@ -233,16 +234,22 @@ export const DateFieldControl: DateFieldControlComponent = React.forwardRef<
   );
   const invalid = hasConsumerError || hasInternalError;
   const firstInputRef = useRef<HTMLInputElement>(null);
+  useFormReset(firstInputRef, () => {
+    dispatch({
+      type: 'replace',
+      draft: createDraft(
+        resetValue(),
+        calendar,
+        resolvedLocale,
+        layout,
+        eraOptions
+      ),
+    });
+  });
   const segmentInputRefs = useRef<
     Partial<Record<DateSegment, HTMLInputElement>>
   >({});
   const direction = getLocaleDirection(resolvedLocale);
-
-  useEffect(() => {
-    firstInputRef.current?.setCustomValidity(
-      hasInternalError ? 'Enter a complete, valid, available date.' : ''
-    );
-  }, [hasInternalError]);
 
   const visibleSegments = layout
     .filter((part) => part.kind === 'segment')
@@ -375,7 +382,16 @@ export const DateFieldControl: DateFieldControlComponent = React.forwardRef<
     segment: DateSegment,
     node: HTMLInputElement | null
   ): void {
-    if (node) segmentInputRefs.current[segment] = node;
+    if (node) {
+      segmentInputRefs.current[segment] = node;
+      // Locale changes can move a keyed input away from the first position.
+      // Keep native validity in sync as each input is committed.
+      node.setCustomValidity(
+        segment === firstVisibleSegment && hasInternalError
+          ? 'Enter a complete, valid, available date.'
+          : ''
+      );
+    }
     if (segment === firstVisibleSegment) firstInputRef.current = node;
   }
 

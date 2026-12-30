@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import React from 'react';
@@ -338,4 +344,155 @@ describe('Toast', () => {
     expect(markup).toContain('Notifications');
     expect(markup).toContain('Server child');
   });
+});
+
+it('replaces a repeated id, including timed and persistent updates', ({
+  onTestFinished,
+}) => {
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  vi.useFakeTimers();
+  const { result } = renderHook(useToast, {
+    wrapper: ({ children }) => (
+      <React.StrictMode>
+        <ToastProvider limit={2}>{children}</ToastProvider>
+      </React.StrictMode>
+    ),
+  });
+  const update = (description: string, duration: number) => {
+    act(() => {
+      result.current.toast({ id: 'job', description, duration });
+    });
+  };
+  update('Starting', 100);
+  act(() => {
+    result.current.toast({
+      id: '__proto__',
+      description: 'Other',
+      duration: 300,
+    });
+  });
+  update('Finished', 0);
+  expect(screen.queryByText('Starting')).toBeNull();
+  expect(screen.getByText('Other')).toBeVisible();
+  act(() => {
+    vi.advanceTimersByTime(350);
+  });
+  expect(screen.getByText('Finished')).toBeVisible();
+  expect(screen.queryByText('Other')).toBeNull();
+  update('Retry', 100);
+  act(() => {
+    vi.advanceTimersByTime(60);
+  });
+  update('Restarted', 100);
+  act(() => {
+    vi.advanceTimersByTime(60);
+  });
+  expect(screen.queryByText('Retry')).toBeNull();
+  expect(screen.getByText('Restarted')).toBeVisible();
+  act(() => {
+    vi.advanceTimersByTime(40);
+  });
+  expect(screen.queryByText('Restarted')).toBeNull();
+});
+
+it('keeps an action replacement and clears timers on eviction and unmount', ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const { result, unmount } = renderHook(useToast, {
+    wrapper: ({ children }) => (
+      <ToastProvider limit={1}>{children}</ToastProvider>
+    ),
+  });
+  act(() => {
+    result.current.toast({ id: 'first', description: 'Old', duration: 500 });
+  });
+  act(() => {
+    result.current.toast({
+      id: 'action',
+      description: 'Apply',
+      action: {
+        label: 'Run',
+        onClick: () =>
+          result.current.toast({
+            id: 'action',
+            description: 'Completed',
+            duration: 0,
+          }),
+      },
+    });
+  });
+  expect(vi.getTimerCount()).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Run' }));
+  expect(screen.getByText('Completed')).toBeVisible();
+  expect(vi.getTimerCount()).toBe(0);
+  act(() => {
+    result.current.toast({ description: 'Last' });
+  });
+  unmount();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('evicts excess notifications when the limit drops without restarting survivors', ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const view = (limit: number) => (
+    <ToastProvider limit={limit}>
+      <OverflowToastHarness />
+    </ToastProvider>
+  );
+  const { rerender } = render(view(2));
+  fireEvent.click(screen.getByText('Show two toasts'));
+  act(() => {
+    vi.advanceTimersByTime(4000);
+  });
+  rerender(view(1));
+  expect(screen.queryByText('First toast')).toBeNull();
+  expect(screen.getByText('Second toast')).toBeVisible();
+  expect(vi.getTimerCount()).toBe(1);
+  rerender(view(3));
+  expect(screen.queryByText('First toast')).toBeNull();
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+  expect(screen.queryByText('Second toast')).toBeNull();
+});
+
+it('uses the current limit when a delayed toast arrives after an increase', () => {
+  let limit = 1;
+  const { result, rerender } = renderHook(useToast, {
+    wrapper: ({ children }) => (
+      <ToastProvider limit={limit}>{children}</ToastProvider>
+    ),
+  });
+  const delayed = result.current.toast;
+  limit = 2;
+  rerender();
+  act(() => {
+    result.current.toast({ description: 'Already visible', duration: 0 });
+    delayed({ description: 'Finished later', duration: 0 });
+  });
+  expect(screen.getByText('Already visible')).toBeVisible();
+  expect(screen.getByText('Finished later')).toBeVisible();
+});
+
+it('keeps a usable notification queue for an invalid limit', () => {
+  const { result } = renderHook(useToast, {
+    wrapper: ({ children }) => (
+      <ToastProvider limit={Number.NaN}>{children}</ToastProvider>
+    ),
+  });
+  act(() => {
+    result.current.toast({ description: 'Available', duration: 0 });
+  });
+  expect(screen.getByText('Available')).toBeVisible();
 });

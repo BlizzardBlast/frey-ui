@@ -45,6 +45,17 @@ describe('Skeleton', () => {
     expect(el.style.height).toBe('24px');
   });
 
+  it('infers only missing circle dimensions and honors zero', () => {
+    const { container, rerender } = render(
+      <Skeleton shape='circle' width={0} />
+    );
+    expect(container.firstChild).toHaveStyle({ width: '0px', height: '0px' });
+    rerender(<Skeleton shape='circle' width={20} height={0} />);
+    expect(container.firstChild).toHaveStyle({ width: '20px', height: '0px' });
+    rerender(<Skeleton shape='circle' height={20} width={0} />);
+    expect(container.firstChild).toHaveStyle({ width: '0px', height: '20px' });
+  });
+
   it('applies custom className', () => {
     const { container } = render(<Skeleton className='custom' />);
     const el = container.firstChild as HTMLElement;

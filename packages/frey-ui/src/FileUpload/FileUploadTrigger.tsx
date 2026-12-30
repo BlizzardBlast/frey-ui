@@ -1,5 +1,6 @@
 import React from 'react';
-import { mergeRefs } from '../utils/mergeRefs';
+import { computeAriaProps } from '../utils/aria';
+import { useMergedRefs } from '../utils/mergeRefs';
 import { Slot } from '../utils/slot';
 import { useFileUploadContext } from './FileUploadContext';
 
@@ -16,49 +17,6 @@ export type FileUploadTriggerProps = {
 type FileUploadTriggerComponent = React.ForwardRefExoticComponent<
   Readonly<FileUploadTriggerProps> & React.RefAttributes<HTMLElement>
 >;
-
-type TriggerChildProps = {
-  disabled?: boolean;
-  onClick?: React.MouseEventHandler<HTMLElement>;
-  type?: React.ButtonHTMLAttributes<HTMLButtonElement>['type'];
-};
-
-function isComposedElement(
-  children: React.ReactNode
-): children is React.ReactElement<TriggerChildProps> {
-  return React.isValidElement(children) && children.type !== React.Fragment;
-}
-
-function preventDisabledActivation(event: React.MouseEvent<HTMLElement>): void {
-  event.preventDefault();
-  event.stopPropagation();
-}
-
-function getComposedChild(
-  child: React.ReactElement<TriggerChildProps>,
-  disabled: boolean,
-  type: React.ButtonHTMLAttributes<HTMLButtonElement>['type'] | undefined
-): React.ReactElement {
-  const composedProps: TriggerChildProps = {};
-
-  if (child.type === 'button') {
-    composedProps.type = child.props.type ?? type ?? 'button';
-  }
-
-  if (disabled) {
-    composedProps.onClick = preventDisabledActivation;
-
-    if (child.type === 'button') {
-      composedProps.disabled = true;
-    }
-  }
-
-  if (Object.keys(composedProps).length === 0) {
-    return child;
-  }
-
-  return React.cloneElement(child, composedProps);
-}
 
 export const FileUploadTrigger: FileUploadTriggerComponent = React.forwardRef<
   HTMLElement,
@@ -78,7 +36,7 @@ export const FileUploadTrigger: FileUploadTriggerComponent = React.forwardRef<
 ) {
   const context = useFileUploadContext();
   const disabled = context.disabled || Boolean(disabledProp);
-  const ref = mergeRefs<HTMLElement>(
+  const ref = useMergedRefs<HTMLElement>(
     forwardedRef,
     context.triggerRef as React.Ref<HTMLElement>
   );
@@ -97,14 +55,18 @@ export const FileUploadTrigger: FileUploadTriggerComponent = React.forwardRef<
 
   const accessibilityProps = {
     'aria-controls': context.inputId,
-    'aria-describedby': ariaDescribedBy ?? context.describedBy,
-    'aria-invalid': (ariaInvalid ?? context.hasError) || undefined,
+    ...computeAriaProps(
+      context.hasError,
+      context.describedBy,
+      ariaDescribedBy,
+      ariaInvalid
+    ),
     'aria-disabled': disabled || undefined,
     'data-disabled': disabled ? true : undefined,
   };
 
   if (asChild) {
-    if (!isComposedElement(children)) {
+    if (!React.isValidElement(children)) {
       throw new Error(
         'FileUpload.Trigger with asChild expects a single valid React element child; fragments are not supported.'
       );
@@ -115,9 +77,11 @@ export const FileUploadTrigger: FileUploadTriggerComponent = React.forwardRef<
         {...triggerProps}
         {...accessibilityProps}
         ref={ref}
+        disabled={disabled}
+        type={type ?? 'button'}
         onClick={handleClick}
       >
-        {getComposedChild(children, disabled, type)}
+        {children}
       </Slot>
     );
   }

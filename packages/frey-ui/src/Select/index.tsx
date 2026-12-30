@@ -1,8 +1,10 @@
 import clsx from 'clsx';
 import React from 'react';
 import Field from '../Field';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { ChevronDownIcon } from '../Icons';
 import { computeAriaProps } from '../utils/aria';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './select.module.css';
 
 export type SelectSize = 'sm' | 'md' | 'lg';
@@ -48,6 +50,8 @@ const Select: SelectComponent = React.forwardRef<
     disabled = false,
     required = false,
     multiple = false,
+    value,
+    defaultValue,
     children,
     'aria-describedby': ariaDescribedBy,
     'aria-invalid': ariaInvalid,
@@ -55,6 +59,20 @@ const Select: SelectComponent = React.forwardRef<
   },
   ref
 ) {
+  const selectRef = React.useRef<HTMLSelectElement>(null);
+  const mergedRef = useMergedRefs(selectRef, ref);
+
+  // React controls selection, but form.reset() reads the native defaults.
+  // Mirror the committed options so single and multiple selects reset silently.
+  useClientLayoutEffect(() => {
+    if (value === undefined || !selectRef.current) return;
+    for (const option of selectRef.current.options) {
+      if (option.defaultSelected !== option.selected) {
+        option.defaultSelected = option.selected;
+      }
+    }
+  });
+
   return (
     <Field
       label={label}
@@ -72,10 +90,17 @@ const Select: SelectComponent = React.forwardRef<
           <div className={styles.select_wrapper}>
             <select
               id={inputId}
-              ref={ref}
+              ref={mergedRef}
               disabled={disabled}
               required={required}
               multiple={multiple}
+              value={value}
+              defaultValue={
+                defaultValue ??
+                (placeholder && !multiple && value === undefined
+                  ? ''
+                  : undefined)
+              }
               className={clsx(
                 styles.select,
                 SizeClassMap[size],

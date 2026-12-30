@@ -55,7 +55,8 @@ pnpm build
 - `pnpm storybook`: runs Storybook locally for `@frey-ui/storybook`.
 - `pnpm build:storybook`: builds static Storybook output for `@frey-ui/storybook`.
 - `pnpm playwright:install`: installs Chromium for Playwright tests in `apps/playwright`.
-- `pnpm test:e2e`: runs Playwright overlay E2E tests against Storybook.
+- `pnpm test:e2e` runs the Chromium suite against Storybook. Set `PLAYWRIGHT_CROSS_BROWSER=1` and install Firefox and WebKit to include the CI regressions.
+- After the ordered checks, run `pnpm test:package` to verify the built tarball with both supported React majors.
 - Release flow:
   1. `pnpm changeset`
   2. `pnpm version-packages`

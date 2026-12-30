@@ -3,11 +3,12 @@ import React, { useEffect, useId, useRef } from 'react';
 import { useDismissibleLayer } from '../floating/dismissibleLayer';
 import { type FocusGuardLabels, FocusScope } from '../floating/FocusScope';
 import { useFloatingPosition } from '../floating/useFloatingPosition';
+import { usePopupIds } from '../floating/usePopupIds';
 import { useControllableValue } from '../hooks/useControllableState';
 import { useRovingCollection } from '../hooks/useRovingCollection';
-import { mergeRefs } from '../utils/mergeRefs';
+import { useMergedRefs } from '../utils/mergeRefs';
 import Portal from '../utils/Portal';
-import { Slot } from '../utils/slot';
+import { composeEventHandlers, Slot } from '../utils/slot';
 import styles from './dropdownmenu.module.css';
 
 export type DropdownMenuPlacement = 'top' | 'right' | 'bottom' | 'left';
@@ -17,6 +18,8 @@ type DropdownMenuContextValue = {
   initialFocus: DropdownMenuProps['initialFocus'];
   onOpenChange: (open: boolean) => void;
   idPrefix: string;
+  triggerId?: string;
+  contentId?: string;
   triggerRef: React.RefObject<HTMLElement | null>;
   floatingRef: React.RefObject<HTMLElement | null>;
   setReference: (node: HTMLElement | null) => void;
@@ -86,6 +89,7 @@ const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
     alignment: 'start',
     offset,
   });
+  const { triggerId, contentId } = usePopupIds(triggerRef, floatingRef);
   useDismissibleLayer({
     open: currentOpen,
     referenceRef: triggerRef,
@@ -100,6 +104,8 @@ const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
       initialFocus,
       onOpenChange: handleOpenChange,
       idPrefix,
+      triggerId,
+      contentId,
       triggerRef,
       floatingRef,
       setReference,
@@ -112,6 +118,8 @@ const DropdownMenuRoot: DropdownMenuRootComponent = function DropdownMenu({
       initialFocus,
       handleOpenChange,
       idPrefix,
+      triggerId,
+      contentId,
       triggerRef,
       floatingRef,
       setReference,
@@ -145,9 +153,9 @@ const DropdownMenuTrigger: DropdownMenuTriggerComponent = React.forwardRef<
   { children, asChild = false, onClick, type, ...triggerProps },
   ref
 ) {
-  const { open, onOpenChange, idPrefix, triggerRef, setReference } =
+  const { open, onOpenChange, idPrefix, contentId, triggerRef, setReference } =
     useDropdownMenuContext();
-  const mergedRef = mergeRefs(
+  const mergedRef = useMergedRefs(
     ref,
     triggerRef,
     setReference as React.RefCallback<HTMLElement>
@@ -159,11 +167,12 @@ const DropdownMenuTrigger: DropdownMenuTriggerComponent = React.forwardRef<
     }
   };
   const referenceProps: React.HTMLAttributes<HTMLElement> = {
+    id: `${idPrefix}-trigger`,
     ...triggerProps,
     onClick: handleClick,
     'aria-haspopup': 'menu',
     'aria-expanded': open,
-    'aria-controls': `${idPrefix}-menu`,
+    'aria-controls': contentId,
   };
 
   if (asChild) {
@@ -174,7 +183,7 @@ const DropdownMenuTrigger: DropdownMenuTriggerComponent = React.forwardRef<
     }
 
     return (
-      <Slot ref={mergedRef} {...referenceProps}>
+      <Slot ref={mergedRef} {...referenceProps} type={type ?? 'button'}>
         {children}
       </Slot>
     );
@@ -203,13 +212,22 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
   HTMLDivElement,
   Readonly<DropdownMenuContentProps>
 >(function DropdownMenuContent(
-  { className, style, children, firstControlLabel, lastControlLabel, ...props },
+  {
+    className,
+    style,
+    children,
+    firstControlLabel,
+    lastControlLabel,
+    onKeyDown,
+    ...props
+  },
   ref
 ) {
   const {
     open,
     initialFocus,
     idPrefix,
+    triggerId,
     triggerRef,
     floatingRef,
     setFloating,
@@ -217,6 +235,42 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
     menuItems,
   } = useDropdownMenuContext();
 
+  // Tie observation to the actual node. A default-open menu can mount
+  // after its owner while the dialog portal host is being connected.
+  const watchMenu = React.useCallback(
+    (content: HTMLDivElement) => {
+      let focused: Element | null = null;
+      const remember = () => {
+        focused = content.ownerDocument.activeElement;
+      };
+      const repair = () => {
+        if (
+          !focused ||
+          focused === content ||
+          !content.isConnected ||
+          content.closest('[inert]')
+        )
+          return;
+        const active = content.ownerDocument.activeElement;
+        if (active !== focused && active !== content.ownerDocument.body) return;
+        const items = menuItems.getEnabledElements();
+        if (!items.includes(focused as HTMLElement))
+          (items[0] ?? content).focus();
+      };
+      const observer = new MutationObserver(repair);
+      observer.observe(content, {
+        subtree: true,
+        childList: true,
+        attributeFilter: ['hidden', 'style', 'class', 'disabled', 'inert'],
+      });
+      content.addEventListener('focusin', remember);
+      return () => {
+        observer.disconnect();
+        content.removeEventListener('focusin', remember);
+      };
+    },
+    [menuItems]
+  );
   const getInitialFocus = (content: HTMLElement) => {
     const items = menuItems.getEnabledElements();
     const selected =
@@ -261,6 +315,7 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
       menuItems.focusLast();
     }
   };
+  const contentRef = useMergedRefs<HTMLDivElement>(ref, setFloating, watchMenu);
   if (!open) return null;
 
   return (
@@ -276,7 +331,8 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
           id={`${idPrefix}-menu`}
           role='menu'
           aria-orientation='vertical'
-          ref={mergeRefs(ref, setFloating as React.RefCallback<HTMLDivElement>)}
+          aria-labelledby={props['aria-label'] ? undefined : triggerId}
+          ref={contentRef}
           className={clsx(styles.dropdown_menu, className)}
           style={{
             ...floatingStyles,
@@ -284,7 +340,7 @@ const DropdownMenuContent: DropdownMenuContentComponent = React.forwardRef<
           }}
           tabIndex={-1}
           {...props}
-          onKeyDown={handleKeyDown}
+          onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown)}
         >
           {children}
         </div>
@@ -315,7 +371,7 @@ const DropdownMenuItem: DropdownMenuItemComponent = React.forwardRef<
   const { onOpenChange, menuItems } = useDropdownMenuContext();
   const itemRef = useRef<HTMLButtonElement | null>(null);
   const itemId = useId();
-  const mergedRef = mergeRefs(ref, itemRef);
+  const mergedRef = useMergedRefs(ref, itemRef);
 
   useEffect(() => {
     menuItems.registerItem(itemId, itemRef.current, {

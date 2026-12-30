@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import React from 'react';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
 import { CloseIcon } from '../Icons';
 import { useFileUploadContext } from './FileUploadContext';
 import { FileUploadPreview } from './FileUploadPreview';
@@ -22,22 +23,6 @@ type FileUploadItemComponent = React.ForwardRefExoticComponent<
   Readonly<FileUploadItemProps> & React.RefAttributes<HTMLLIElement>
 >;
 
-function getFileIndex(
-  file: File | undefined,
-  fileIndex: number | undefined,
-  files: ReadonlyArray<File>
-): number {
-  if (fileIndex !== undefined) {
-    return fileIndex;
-  }
-
-  if (!file) {
-    return -1;
-  }
-
-  return files.indexOf(file);
-}
-
 export const FileUploadItem: FileUploadItemComponent = React.forwardRef<
   HTMLLIElement,
   Readonly<FileUploadItemProps>
@@ -46,16 +31,27 @@ export const FileUploadItem: FileUploadItemComponent = React.forwardRef<
   forwardedRef
 ) {
   const context = useFileUploadContext();
-  const currentFile = file ?? context.files[0];
-  const currentIndex = getFileIndex(currentFile, fileIndex, context.files);
+  const currentIndex = fileIndex ?? (file ? context.files.indexOf(file) : 0);
+  const currentFile = context.files[currentIndex];
+  // A custom renderer may retain its remove callback through a confirmation.
+  const latest = React.useRef<typeof context | null>(null);
+  useClientLayoutEffect(() => {
+    latest.current = context;
+    return () => {
+      latest.current = null;
+    };
+  }, [context]);
 
-  if (!currentFile || currentIndex < 0) {
+  if (!currentFile || (file && currentFile !== file)) {
     return null;
   }
 
   const onRemove = () => {
-    context.removeFileAt(currentIndex);
-    context.triggerRef.current?.focus();
+    const owner = latest.current;
+    if (!owner || owner.disabled || owner.files[currentIndex] !== currentFile)
+      return;
+    owner.removeFileAt(currentIndex, currentFile);
+    owner.triggerRef.current?.focus();
   };
 
   let content: React.ReactNode;

@@ -824,3 +824,29 @@ describe('CommandPalette', () => {
     );
   });
 });
+
+it('names the dialog and ignores composition confirmation', async () => {
+  const select = vi.fn();
+  render(CommandPaletteFixture({ defaultOpen: true, onSelect: select }).ui);
+  expect(screen.getByRole('dialog')).toHaveAccessibleName('Search commands');
+  const input = screen.getByRole('combobox');
+  await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant'));
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  expect(select).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(select).toHaveBeenCalledTimes(1);
+});
+
+it('uses an explicit name on the dialog independently of the input', () => {
+  render(
+    <CommandPalette defaultOpen>
+      <CommandPalette.Content aria-label='Workspace'>
+        <CommandPalette.Input label='Filter' />
+      </CommandPalette.Content>
+    </CommandPalette>
+  );
+  expect(screen.getByRole('dialog', { name: 'Workspace' })).not.toHaveAttribute(
+    'aria-labelledby'
+  );
+  expect(screen.getByRole('combobox')).toHaveAccessibleName('Filter');
+});

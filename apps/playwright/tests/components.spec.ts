@@ -169,6 +169,48 @@ test.describe('component stories', () => {
     expect(hitTestId).toBe('accordion-non-portaled-overlay');
   });
 
+  test('avatar status remains visible across the circular edge', async ({
+    page,
+  }) => {
+    await gotoStory('stories-avatar--with-status', page);
+    const status = page.getByTitle('online');
+    const avatar = await getElementGeometry(status.locator('..'));
+    // A point just outside the circular crop, towards the lower right.
+    const hit = await status.evaluate(
+      (element, box) =>
+        document.elementFromPoint(
+          box.left + box.width * 0.9,
+          box.top + box.height * 0.9
+        ) === element,
+      avatar
+    );
+    expect(hit).toBe(true);
+  });
+
+  test('checkbox sizes align with the first label line @regression', async ({
+    page,
+  }) => {
+    await gotoStory('stories-checkbox--sizes', page);
+    const boxes = page.getByRole('checkbox');
+    await expect(boxes).toHaveCount(3);
+    // Force the medium label to wrap without altering its line height.
+    await page.addStyleTag({
+      content: '#storybook-root label { max-width: 5rem; }',
+    });
+    for (const box of await boxes.all()) {
+      const offset = await box.evaluate((input: HTMLInputElement) => {
+        const label = input.labels?.[0];
+        if (!label) throw new Error('Expected a checkbox label');
+        const control = input.getBoundingClientRect();
+        const firstLine =
+          label.getBoundingClientRect().top +
+          Number.parseFloat(getComputedStyle(label).lineHeight) / 2;
+        return control.top + control.height / 2 - firstLine;
+      });
+      expect(Math.abs(offset)).toBeLessThan(0.75);
+    }
+  });
+
   test('controlled switch updates its visible state label', async ({
     page,
   }) => {
@@ -183,6 +225,25 @@ test.describe('component stories', () => {
     await toggle.click();
 
     await expect(page.getByText('Switch is: ON')).toBeVisible();
+  });
+
+  test('select keeps keyboard selection and cancellation on a narrow screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await gotoStory('stories-select--basic-select', page);
+    const select = page.getByRole('combobox', { name: 'Team' });
+    await expect(select).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(320);
+    await select.click();
+    await page.keyboard.press('Enter');
+    await expect(select).toHaveValue('product');
+    await select.click();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(select).toHaveValue('product');
   });
 
   test('controlled select updates selected value text', async ({ page }) => {
@@ -894,6 +955,21 @@ test.describe('component stories', () => {
     );
     const background = await getRenderedPixel(dropzone, 0.5, 0.12);
     expect(contrastRatio(textColor, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('progress updates immediately with reduced motion @regression', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await gotoStory('stories-progress--basic-progress', page);
+    const progress = page.getByRole('progressbar', { name: 'Upload progress' });
+    // Native progress fills use engine-specific pseudo-elements. Check the paint.
+    const fill = await getRenderedPixel(progress, 0.15, 0.5);
+    expect(await getRenderedPixel(progress, 0.98, 0.5)).not.toBe(fill);
+    await progress.evaluate((element: HTMLProgressElement) => {
+      element.value = element.max;
+    });
+    expect(await getRenderedPixel(progress, 0.98, 0.5)).toBe(fill);
   });
 
   test('theme provider stories expose expected data attributes', async ({

@@ -52,14 +52,7 @@ const EmptyStateIcon: EmptyStateIconComponent = React.forwardRef<
 EmptyStateIcon.displayName = 'EmptyState.Icon';
 
 export type EmptyStateTitleElement =
-  | 'h1'
-  | 'h2'
-  | 'h3'
-  | 'h4'
-  | 'h5'
-  | 'h6'
-  | 'p'
-  | 'div';
+  'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'div';
 
 type EmptyStateTitleBaseProps = {
   className?: string;

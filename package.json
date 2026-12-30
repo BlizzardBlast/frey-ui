@@ -21,6 +21,7 @@
     "check:changed": "biome ci --changed --since=origin/main --no-errors-on-unmatched .",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e --filter=@frey-ui/playwright",
+    "test:package": "node scripts/check-package.mjs",
     "test:coverage": "turbo run test:coverage --filter=frey-ui",
     "playwright:install": "pnpm --filter @frey-ui/playwright exec playwright install chromium",
     "theme:tokens": "node scripts/generate-theme-tokens.mjs",

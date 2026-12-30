@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import commonjs from '@rollup/plugin-commonjs';
 import resolve from '@rollup/plugin-node-resolve';
@@ -23,10 +23,11 @@ function toPosixPath(filePath) {
   return filePath.split(path.sep).join('/');
 }
 
-function normalizeSourcemapSourcePath(sourcePath) {
-  return sourcePath
-    .replaceAll('\\', '/')
-    .replace(/^\.\.\/\.\.\/\.\.\/\.\.\/src\//, '../../../src/');
+function normalizeSourcePath(source, mapPath) {
+  const original = toPosixPath(source).replace(/^(?:\.\.\/)+src\//, 'src/');
+  return toPosixPath(
+    path.relative(path.dirname(mapPath), path.resolve(original))
+  );
 }
 
 function prependAfterDirectivePrologue(code, statement) {
@@ -50,6 +51,9 @@ function cssModulesPlugin() {
       const sourceId = id.split('?')[0];
       if (!sourceId.endsWith('.css')) return null;
 
+      const relativePath = toPosixPath(
+        path.relative(path.resolve('./src'), sourceId)
+      );
       const isTheme = sourceId.endsWith('theme.css');
       let classNames = {};
 
@@ -57,10 +61,10 @@ function cssModulesPlugin() {
       if (!isTheme) {
         plugins.push(
           postcssModules({
-            generateScopedName: (name, filename) => {
+            generateScopedName: (name) => {
               const hash = crypto
                 .createHash('sha256')
-                .update(filename + name)
+                .update(`${relativePath}:${name}`)
                 .digest('hex')
                 .substring(0, 8);
               return `${name}_${hash}`;
@@ -77,20 +81,18 @@ function cssModulesPlugin() {
         to: sourceId,
       });
 
-      const relativePath = path.relative(path.resolve('./src'), sourceId);
       const outputCssPath = isTheme
         ? relativePath
         : relativePath.replace('.module.css', '.css');
-      const normalizedOutputCssPath = toPosixPath(outputCssPath);
 
       this.emitFile({
         type: 'asset',
-        fileName: `cjs/${normalizedOutputCssPath}`,
+        fileName: `cjs/${outputCssPath}`,
         source: result.css,
       });
       this.emitFile({
         type: 'asset',
-        fileName: `esm/${normalizedOutputCssPath}`,
+        fileName: `esm/${outputCssPath}`,
         source: result.css,
       });
 
@@ -123,33 +125,44 @@ function cssModulesPlugin() {
   };
 }
 
-function normalizeSourcemapPathsPlugin() {
+// CSS wrappers and pure re-export barrels have
+// no original JS positions. Do not publish empty maps or dangling directives.
+function omitWrapperMaps() {
   return {
-    name: 'normalize-sourcemap-paths',
-    generateBundle(_outputOptions, bundle) {
-      for (const chunkOrAsset of Object.values(bundle)) {
-        if (chunkOrAsset.type !== 'chunk' || !chunkOrAsset.map?.sources)
-          continue;
-
-        chunkOrAsset.map.sources = chunkOrAsset.map.sources.map(
-          normalizeSourcemapSourcePath
-        );
+    name: 'omit-wrapper-maps',
+    generateBundle(_, bundle) {
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk' || chunk.map?.sources.length) continue;
+        delete bundle[`${chunk.fileName}.map`];
+        chunk.code = chunk.code.replace(/\n\/\/# sourceMappingURL=.*$/m, '');
+        chunk.map = null;
       }
     },
   };
 }
 
+// Bundle each public entry independently so NodeNext never needs to resolve
+// an extensionless relative import, even when imported from a CommonJS file.
+const entries = [
+  'index',
+  ...readdirSync('src')
+    .filter(
+      (name) =>
+        existsSync(`src/${name}/index.tsx`) ||
+        existsSync(`src/${name}/index.ts`)
+    )
+    .map((name) => `${name}/index`),
+];
+
 export default defineConfig([
   {
-    input: './src/index.ts',
+    input: ['./src/index.ts', './src/Icons/index.ts'],
     output: [
       {
         dir: 'dist',
         format: 'cjs',
         sourcemap: true,
-        sourcemapPathTransform: (relativeSourcePath) => {
-          return normalizeSourcemapSourcePath(relativeSourcePath);
-        },
+        sourcemapPathTransform: normalizeSourcePath,
         exports: 'named',
         preserveModules: true,
         preserveModulesRoot: 'src',
@@ -163,9 +176,7 @@ export default defineConfig([
         format: 'es',
         exports: 'named',
         sourcemap: true,
-        sourcemapPathTransform: (relativeSourcePath) => {
-          return normalizeSourcemapSourcePath(relativeSourcePath);
-        },
+        sourcemapPathTransform: normalizeSourcePath,
         preserveModules: true,
         preserveModulesRoot: 'src',
         entryFileNames: 'esm/[name].mjs',
@@ -205,13 +216,15 @@ export default defineConfig([
           'vitest.config.ts',
         ],
       }),
-      normalizeSourcemapPathsPlugin(),
+      omitWrapperMaps(),
     ],
   },
-  {
-    input: 'dist/types/src/index.d.ts',
-    output: [{ file: 'dist/index.d.ts', format: 'esm' }],
+  ...entries.map((entry) => ({
+    input: `dist/types/src/${entry}.d.ts`,
+    output: (entry === 'index' ? ['ts', 'mts', 'cts'] : ['mts', 'cts']).map(
+      (ext) => ({ file: `dist/${entry}.d.${ext}`, format: 'esm' })
+    ),
     external: [/\.(sc|sa|c)ss$/],
     plugins: [dts()],
-  },
+  })),
 ]);

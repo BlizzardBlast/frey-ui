@@ -107,6 +107,8 @@
 }
 
 .command_palette_item_active {
+  outline: 2px solid var(--frey-focus-ring);
+  outline-offset: -2px;
   background: var(--frey-color-surface-subtle, #f3f4f6);
   border-color: var(--frey-color-border-subtle, #e5e7eb);
 }

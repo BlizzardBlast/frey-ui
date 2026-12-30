@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import React from 'react';
 import type { PolymorphicComponentProps } from '../types/polymorphic';
+import { composeEventHandlers } from '../utils/slot';
 import styles from './chip.module.css';
 
 export type Variant = 'default' | 'outlined';
@@ -27,6 +28,7 @@ export type ChipProps<E extends ChipElement = 'span'> =
     E,
     ChipBaseProps & {
       onClick?: React.MouseEventHandler<ChipElementNode<E>>;
+      onKeyDown?: React.KeyboardEventHandler<ChipElementNode<E>>;
       children?: never;
     }
   >;
@@ -45,10 +47,20 @@ type ChipComponent = (<E extends ChipElement = 'span'>(
   props: Readonly<ChipProps<E>> & { ref?: React.Ref<ChipElementNode<E>> }
 ) => React.ReactElement | null) & { displayName?: string };
 
+function activateOnKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    event.currentTarget.click();
+  }
+}
+
 const Chip = React.forwardRef(function Chip<E extends ChipElement = 'span'>(
   {
     label,
     onClick,
+    onKeyDown,
+    role,
+    tabIndex,
     as,
     style,
     className,
@@ -59,32 +71,26 @@ const Chip = React.forwardRef(function Chip<E extends ChipElement = 'span'>(
 ) {
   const resolvedElement = as ?? (onClick ? 'button' : 'span');
   const Component = resolvedElement as React.ElementType;
-  const href =
-    resolvedElement === 'a'
-      ? (elementProps as React.AnchorHTMLAttributes<HTMLAnchorElement>).href
-      : undefined;
+  const href = 'href' in elementProps ? elementProps.href : undefined;
+  const type = 'type' in elementProps ? elementProps.type : undefined;
   const hasHref = typeof href === 'string' && href.trim().length > 0;
-  const isInteractive =
-    resolvedElement === 'button' ||
-    (resolvedElement === 'a' && hasHref) ||
-    Boolean(onClick);
-
-  const isNonNativeInteractive =
-    isInteractive && resolvedElement !== 'button' && resolvedElement !== 'a';
-
-  const handleKeyDown = isNonNativeInteractive
-    ? (event: React.KeyboardEvent) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).click();
-        }
+  const isNativeAction =
+    resolvedElement === 'button' || (resolvedElement === 'a' && hasHref);
+  const isNonNativeInteractive = !isNativeAction && Boolean(onClick);
+  const keyboardProps = isNonNativeInteractive
+    ? {
+        role: role ?? 'button',
+        tabIndex: tabIndex ?? 0,
+        onKeyDown: composeEventHandlers<
+          React.KeyboardEvent<ChipElementNode<E>>
+        >(onKeyDown, activateOnKeyDown),
       }
-    : undefined;
+    : { role, tabIndex, onKeyDown };
 
   const classes = clsx(
     VariantDefaultMap[variant],
     {
-      [VariantClickableMap[variant]]: isInteractive,
+      [VariantClickableMap[variant]]: isNativeAction || isNonNativeInteractive,
     },
     className
   );
@@ -96,10 +102,9 @@ const Chip = React.forwardRef(function Chip<E extends ChipElement = 'span'>(
       className={classes}
       onClick={onClick}
       style={style}
-      type={resolvedElement === 'button' ? 'button' : undefined}
-      role={isNonNativeInteractive ? 'button' : undefined}
-      tabIndex={isNonNativeInteractive ? 0 : undefined}
-      onKeyDown={isNonNativeInteractive ? handleKeyDown : undefined}
+      href={hasHref ? href : undefined}
+      type={type ?? (resolvedElement === 'button' ? 'button' : undefined)}
+      {...keyboardProps}
     >
       <span className={styles['chip-text']}>{label}</span>
     </Component>

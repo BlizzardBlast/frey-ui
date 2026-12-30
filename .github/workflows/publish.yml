@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+      PLAYWRIGHT_CROSS_BROWSER: "1"
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -27,13 +28,18 @@ jobs:
           node-version: 24.23.0
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
+      - name: Install browsers for component and overlay tests
+        run: pnpm --filter @frey-ui/playwright exec playwright install --with-deps chromium firefox webkit
       - name: Run verification checks
         run: |
           pnpm docs:check
           pnpm typecheck
           pnpm lint
           pnpm test:coverage
+          pnpm --filter @frey-ui/playwright exec playwright test --list --project=firefox --project=webkit --grep @regression
+          pnpm test:e2e
           pnpm build
+          pnpm test:package
       - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           version-script: pnpm version-packages

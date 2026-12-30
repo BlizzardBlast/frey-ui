@@ -13,8 +13,10 @@ import type { DateSegment, DateValue, FirstDayOfWeek } from '../date/types';
 import { useDateLocale } from '../date/useDateLocale';
 import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { useFormReset } from '../hooks/useFormReset';
 import { CalendarIcon } from '../Icons/CalendarIcon';
 import Popover from '../Popover';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './datepicker.module.css';
 
 export type DatePickerProps = DateFieldProps & {
@@ -94,39 +96,21 @@ const DatePicker: DatePickerComponent = React.forwardRef<
   }
   if (today !== undefined) parseDateValue(today, 'today');
 
-  const [selectedValue, setSelectedValue] =
+  const [selectedValue, setSelectedValue, resetValue] =
     useControllableValue<DateValue | null>(
       parsedControlledValue,
       parsedDefaultValue,
       onValueChange
     );
+  const ownerRef = React.useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRefs(ownerRef, ref);
+  useFormReset(ownerRef, resetValue);
   const [currentOpen, setCurrentOpen] = useControllableValue(
     open,
     defaultOpen,
     onOpenChange
   );
   const effectiveOpen = !disabled && currentOpen;
-  const calendarTriggerRef = React.useRef<HTMLElement | null>(null);
-  const wasOpenRef = React.useRef(effectiveOpen);
-  React.useEffect(() => {
-    const wasOpen = wasOpenRef.current;
-    wasOpenRef.current = effectiveOpen;
-
-    if (wasOpen && !effectiveOpen) {
-      // Outside dismissal starts on pointer-down; wait through that pointer
-      // sequence before restoring focus to the trigger.
-      let focusFrame = 0;
-      const settleFrame = requestAnimationFrame(() => {
-        focusFrame = requestAnimationFrame(() => {
-          calendarTriggerRef.current?.focus();
-        });
-      });
-      return () => {
-        cancelAnimationFrame(settleFrame);
-        cancelAnimationFrame(focusFrame);
-      };
-    }
-  }, [effectiveOpen]);
   const formattedValue = React.useMemo(
     () =>
       selectedValue
@@ -190,7 +174,7 @@ const DatePicker: DatePickerComponent = React.forwardRef<
       {({ inputId, labelId, describedBy, hasError }) => (
         <Popover open={effectiveOpen} onOpenChange={handleOpenChange}>
           <DateFieldControl
-            ref={ref}
+            ref={mergedRef}
             value={selectedValue}
             onValueChange={setSelectedValue}
             minValue={minValue}
@@ -213,7 +197,7 @@ const DatePicker: DatePickerComponent = React.forwardRef<
             hasConsumerError={hasError}
             onSegmentKeyDown={handleSegmentKeyDown}
             endAdornment={
-              <Popover.Trigger ref={calendarTriggerRef} asChild>
+              <Popover.Trigger asChild>
                 <Button
                   type='button'
                   variant='ghost'

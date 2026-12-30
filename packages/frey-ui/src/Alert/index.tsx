@@ -81,7 +81,7 @@ const Alert: AlertComponent = React.forwardRef<
       <span className={styles['alert-icon']}>{icons[variant]}</span>
       <div className={styles['alert-content']}>
         {title && <p className={styles['alert-title']}>{title}</p>}
-        <p className={styles['alert-message']}>{children}</p>
+        <div className={styles['alert-message']}>{children}</div>
       </div>
     </div>
   );

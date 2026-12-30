@@ -1,4 +1,6 @@
 import React from 'react';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect';
+import { getCssZoom } from '../utils/getCssZoom';
 import { autoUpdateFloating, getOverflowElements } from './autoUpdate';
 import {
   computeFloatingPosition,
@@ -24,8 +26,6 @@ export type UseFloatingPositionResult = {
 };
 
 const COLLISION_PADDING = 8;
-const useClientLayoutEffect =
-  typeof document === 'undefined' ? React.useEffect : React.useLayoutEffect;
 
 function getViewportRect(ownerWindow: Window): DOMRect {
   const visualViewport = ownerWindow.visualViewport;
@@ -89,14 +89,17 @@ function getClippingRect(
   return clippingRect;
 }
 
-function measureFloating(element: HTMLElement): {
+function measureFloating(
+  element: HTMLElement,
+  zoom: number
+): {
   width: number;
   height: number;
 } {
   const rect = element.getBoundingClientRect();
   return {
-    width: element.offsetWidth || rect.width,
-    height: element.offsetHeight || rect.height,
+    width: element.offsetWidth * zoom || rect.width,
+    height: element.offsetHeight * zoom || rect.height,
   };
 }
 
@@ -148,20 +151,28 @@ export function useFloatingPosition({
       const ownerWindow = referenceNode.ownerDocument.defaultView;
       if (!ownerWindow) return;
 
-      const nextPosition = computeFloatingPosition({
+      // A portal may have different ancestors from its trigger. Resolve
+      // collisions in viewport units, then write local fixed offsets.
+      const zoom = getCssZoom(floatingNode);
+      const viewportPosition = computeFloatingPosition({
         referenceRect: referenceNode.getBoundingClientRect(),
-        floatingSize: measureFloating(floatingNode),
+        floatingSize: measureFloating(floatingNode, zoom),
         side,
         alignment,
-        offset,
+        offset: offset * zoom,
         clippingRect: getClippingRect(referenceNode, floatingNode, ownerWindow),
-        collisionPadding: COLLISION_PADDING,
+        collisionPadding: COLLISION_PADDING * zoom,
         direction:
           ownerWindow.getComputedStyle(referenceNode).direction === 'rtl'
             ? 'rtl'
             : 'ltr',
         devicePixelRatio: ownerWindow.devicePixelRatio,
       });
+      const nextPosition = {
+        ...viewportPosition,
+        x: viewportPosition.x / zoom,
+        y: viewportPosition.y / zoom,
+      };
       setPosition((current) =>
         positionsMatch(current, nextPosition) ? current : nextPosition
       );

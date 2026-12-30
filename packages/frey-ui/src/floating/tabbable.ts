@@ -33,7 +33,7 @@ function isInsideClosedDetails(element: HTMLElement): boolean {
   return false;
 }
 
-function isElementVisible(element: HTMLElement): boolean {
+export function isElementVisible(element: HTMLElement): boolean {
   if (isInsideClosedDetails(element)) return false;
   let current: HTMLElement | null = element;
   while (current) {

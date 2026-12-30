@@ -91,3 +91,23 @@ describe('RadioGroup', () => {
     expect(results).toHaveNoViolations();
   });
 });
+
+it('keeps internal descriptions and errors alongside external ARIA', () => {
+  render(
+    <RadioGroup
+      id='plan'
+      options={options}
+      label='Plan'
+      error='Invalid'
+      helperText='Choose a plan'
+      aria-describedby='extra'
+      aria-invalid={false}
+    />
+  );
+  const group = screen.getByRole('radiogroup');
+  expect(group).toHaveAttribute(
+    'aria-describedby',
+    'plan-error plan-helper extra'
+  );
+  expect(group).toHaveAttribute('aria-invalid', 'true');
+});

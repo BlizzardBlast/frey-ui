@@ -26,6 +26,7 @@ pnpm storybook        # run Storybook locally
 pnpm docs:check       # verify Storybook API docs coverage
 pnpm playwright:install  # install Playwright Chromium browser
 pnpm test:e2e         # run Playwright overlay e2e tests
+pnpm test:package     # after build, verify a packed install on React 18 and 19
 pnpm test:coverage    # run frey-ui unit tests with coverage
 pnpm build            # build all workspaces
 pnpm test             # run tests across workspaces
@@ -67,3 +68,13 @@ pnpm release
 ## License
 
 [MIT](./LICENSE)
+
+### Browser verification
+
+Local Playwright runs use Chromium by default. For the CI suite, install
+Firefox and WebKit with `pnpm --filter @frey-ui/playwright exec playwright install firefox webkit`.
+Set `PLAYWRIGHT_CROSS_BROWSER=1` in the environment before running
+`pnpm test:e2e`. Leave `PLAYWRIGHT_BASE_URL` unset to serve the static Storybook build.
+The extra projects run tests marked `@regression`. Run `pnpm test:package` after
+`pnpm build` to check the tarball in temporary projects outside the monorepo.
+The install needs registry access or a populated pnpm store.

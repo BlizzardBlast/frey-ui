@@ -34,6 +34,32 @@ describe('Slot', () => {
     expect(inlineStyle).toContain('background-color: blue');
   });
 
+  it('keeps valid description IDs in child-first order without duplicates', () => {
+    const { rerender } = render(
+      <Slot aria-describedby='shared hint'>
+        <button type='button' aria-describedby='child  shared'>
+          Browse
+        </button>
+      </Slot>
+    );
+    const button = screen.getByRole('button');
+    expect(button).toHaveAttribute('aria-describedby', 'child shared hint');
+    rerender(
+      <Slot aria-describedby='hint'>
+        <button type='button' aria-describedby={undefined}>
+          Browse
+        </button>
+      </Slot>
+    );
+    expect(button).toHaveAttribute('aria-describedby', 'hint');
+    rerender(
+      <Slot aria-describedby='  '>
+        <button type='button'>Browse</button>
+      </Slot>
+    );
+    expect(button).not.toHaveAttribute('aria-describedby');
+  });
+
   it('composes event handlers and respects defaultPrevented', () => {
     const slotClick = vi.fn();
     const childClick = vi.fn((event: React.MouseEvent<HTMLButtonElement>) => {

@@ -2,7 +2,9 @@ import clsx from 'clsx';
 import React from 'react';
 import Field from '../Field';
 import { useControllableValue } from '../hooks/useControllableState';
+import { useRadioGroupReset } from '../hooks/useFormReset';
 import { computeAriaProps } from '../utils/aria';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './segmentedcontrol.module.css';
 
 export type SegmentedControlSize = 'sm' | 'md' | 'lg';
@@ -102,11 +104,13 @@ const SegmentedControlRoot: SegmentedControlRootComponent = React.forwardRef<
 ) {
   const generatedName = React.useId();
   const groupName = name ?? generatedName;
-  const [selectedValue, setSelectedValue] = useControllableValue<string | null>(
-    value,
-    defaultValue ?? null
-  );
+  const [selectedValue, setSelectedValue, resetValue] = useControllableValue<
+    string | null
+  >(value, defaultValue ?? null);
 
+  const ownerRef = React.useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRefs(ownerRef, ref);
+  useRadioGroupReset(ownerRef, groupName, resetValue);
   const handleValueChange = React.useCallback(
     (nextValue: string) => {
       setSelectedValue(nextValue);
@@ -143,7 +147,7 @@ const SegmentedControlRoot: SegmentedControlRootComponent = React.forwardRef<
         {({ inputId, labelId, describedBy, hasError }) => (
           <div
             {...groupProps}
-            ref={ref}
+            ref={mergedRef}
             id={inputId}
             role='radiogroup'
             aria-labelledby={labelId}

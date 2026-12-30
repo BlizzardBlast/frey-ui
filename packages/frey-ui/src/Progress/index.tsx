@@ -47,6 +47,9 @@ const Progress: ProgressComponent = React.forwardRef<
     className,
     style,
     barClassName,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-describedby': ariaDescribedBy,
     ...rootProps
   },
   ref
@@ -55,6 +58,8 @@ const Progress: ProgressComponent = React.forwardRef<
   const safeValue = Number.isFinite(value) ? clampValue(value, safeMax) : 0;
   const percent = (safeValue / safeMax) * 100;
   const valueText = `${Math.round(percent)}%`;
+  const visibleLabel = label?.trim();
+  const displayValue = showValue && !indeterminate;
 
   return (
     <div
@@ -63,10 +68,12 @@ const Progress: ProgressComponent = React.forwardRef<
       style={style}
       {...rootProps}
     >
-      {(label || showValue) && (
+      {(visibleLabel || displayValue) && (
         <div className={styles.progress_header}>
-          {label && <span className={styles.progress_label}>{label}</span>}
-          {showValue && !indeterminate && (
+          {visibleLabel && (
+            <span className={styles.progress_label}>{visibleLabel}</span>
+          )}
+          {displayValue && (
             <span className={styles.progress_value}>{valueText}</span>
           )}
         </div>
@@ -79,7 +86,9 @@ const Progress: ProgressComponent = React.forwardRef<
             indeterminate && styles.progress_track_indeterminate,
             barClassName
           )}
-          aria-label={label ?? 'Progress'}
+          aria-label={ariaLabel?.trim() || visibleLabel || 'Progress'}
+          aria-labelledby={ariaLabelledBy}
+          aria-describedby={ariaDescribedBy}
           aria-busy={indeterminate || undefined}
           aria-valuenow={indeterminate ? undefined : safeValue}
           aria-valuemax={safeMax}

@@ -5,7 +5,8 @@ import Dialog, {
   type DialogTriggerProps,
 } from '../Dialog';
 import { useControllableValue } from '../hooks/useControllableState';
-import { mergeRefs } from '../utils/mergeRefs';
+import { isCompositionKey, useListboxInput } from '../hooks/useListboxInput';
+import { useMergedRefs } from '../utils/mergeRefs';
 import styles from './commandpalette.module.css';
 
 type RegisteredCommandItem = {
@@ -400,9 +401,13 @@ const CommandPaletteContent: CommandPaletteContentComponent = React.forwardRef<
   ref
 ) {
   const statusRef = React.useRef<HTMLOutputElement>(null);
+  const { inputId } = useCommandPaletteContext();
 
   return (
     <Dialog.Content
+      aria-labelledby={
+        contentProps['aria-label'] ? undefined : `${inputId}-label`
+      }
       ref={ref}
       closeLabel={closeLabel}
       closeOnEscape={closeOnEscape}
@@ -462,7 +467,6 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
 ) {
   const {
     open,
-    onOpenChange,
     inputId,
     listId,
     query,
@@ -477,21 +481,8 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
   } = useCommandPaletteContext();
   const isListboxVisible = open && hasVisibleItems;
 
-  const handleRef = React.useCallback(
-    (node: HTMLInputElement | null) => {
-      inputRef.current = node;
-
-      if (typeof ref === 'function') {
-        ref(node);
-        return;
-      }
-
-      if (ref) {
-        ref.current = node;
-      }
-    },
-    [inputRef, ref]
-  );
+  const handleRef = useMergedRefs(inputRef, ref);
+  const composing = useListboxInput(inputRef, activeOptionId, query);
 
   const handleChange: React.ChangeEventHandler<HTMLInputElement> = (event) => {
     setQuery(event.target.value);
@@ -503,7 +494,7 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
   ) => {
     onKeyDown?.(event);
 
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || isCompositionKey(event, composing.current)) {
       return;
     }
 
@@ -522,12 +513,6 @@ const CommandPaletteInput: CommandPaletteInputComponent = React.forwardRef<
     if (event.key === 'Enter' && activeItemId) {
       event.preventDefault();
       selectItem(activeItemId);
-      return;
-    }
-
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onOpenChange(false);
     }
   };
 
@@ -744,22 +729,11 @@ const CommandPaletteItem: CommandPaletteItemComponent = React.forwardRef<
   const isVisible = isItemVisible(itemId);
   const isActive = activeOptionId === itemId;
 
-  const handleRef = React.useCallback(
-    (node: HTMLButtonElement | null) => {
-      itemElementRef.current = node;
-      setItemElement(itemId, node);
-
-      if (typeof ref === 'function') {
-        ref(node);
-        return;
-      }
-
-      if (ref) {
-        ref.current = node;
-      }
-    },
-    [itemId, setItemElement, ref]
+  const registerElement = React.useCallback(
+    (node: HTMLButtonElement | null) => setItemElement(itemId, node),
+    [setItemElement, itemId]
   );
+  const handleRef = useMergedRefs(itemElementRef, registerElement, ref);
 
   const handleClick: React.MouseEventHandler<HTMLButtonElement> = (event) => {
     onClick?.(event);
@@ -858,13 +832,14 @@ const CommandPaletteEmpty: CommandPaletteEmptyComponent = React.forwardRef<
     };
   }, [hasVisibleItems, statusRef]);
 
+  const mergedMessageRef = useMergedRefs(messageRef, ref);
   if (hasVisibleItems) {
     return null;
   }
 
   return (
     <p
-      ref={mergeRefs(messageRef, ref)}
+      ref={mergedMessageRef}
       role={statusRef ? undefined : 'status'}
       aria-live={statusRef ? undefined : 'polite'}
       className={clsx(styles.command_palette_empty, className)}

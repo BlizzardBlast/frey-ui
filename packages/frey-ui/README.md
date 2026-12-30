@@ -4,11 +4,13 @@ A strict, accessible design system library for internal applications.
 
 ## Browser Support
 
-Frey UI targets **ES2016+** and supports modern evergreen browsers:
+Use matching React and React DOM versions from the 18 or 19 release line. Frey UI targets the following browser versions.
 
 - Chrome / Edge 80+
 - Firefox 78+
 - Safari 14+
+
+CI exercises current Chromium, Firefox and WebKit builds. The oldest browser versions, physical devices and Safari with VoiceOver require separate manual verification. Playwright WebKit does not establish Safari speech behavior.
 
 ## Accessibility
 
@@ -31,7 +33,20 @@ Browser E2E coverage is available via Playwright in `apps/playwright` for real-w
 
 - `Dialog` uses the native `<dialog>` element and modal behavior.
 - `Popover` and `DropdownMenu` use Frey UI's private modal focus scope.
-- When a `Popover` or `DropdownMenu` is open, keyboard focus is trapped inside the overlay and focus returns to the trigger when it closes.
+- Menus and popovers opened in a Dialog or Drawer stay inside the native dialog, outside the scrolling panel. Escape closes the inner popup first. An owner that keeps `open` true after a close request keeps the dialog open.
+- Popover and DropdownMenu label their content from the trigger by default. Provide an explicit accessible name when the trigger is absent or its label does not describe the popup. Dismissal applies to the innermost dialog, popup or open select picker first.
+- Use `initialFocus="selected"` on DropdownMenu with a labeled RadioGroup to focus the checked, enabled item. Arrow keys explore without changing the saved choice. Escape returns focus to the trigger. Clicking another field while dismissing a calendar respects that field.
+
+### Keyboard and form behavior
+
+- With `asChild`, pass one element that forwards props and its ref. Fragments cannot act as triggers. A native button inside Button or an overlay trigger defaults to `type="button"`. An explicit child type takes precedence over the wrapper's type. Disabling the wrapper blocks activation even when the child is a link.
+- Set `type="submit"` or `type="reset"` on a button Chip to request a form action. A RadioGroup with no default starts unselected, even when an option has an empty string value.
+- An uncontrolled, single-choice Select with a placeholder starts empty unless you set a default value. A required Select needs an explicit choice.
+- Reuse a toast ID to replace a notification and restart its timer. Set the duration to zero to keep the replacement visible until dismissed or evicted.
+- Uncontrolled Tabs select the first available trigger if no usable selection exists. Controlled Tabs keep the supplied selection and provide a reachable tab stop when possible.
+- Give each Combobox option a unique, stable value. Duplicate values are excluded. The input submits the label. ArrowUp starts at the last enabled option. Composition confirmation does not select a suggestion or invoke a palette command.
+- Name CommandPalette.Content with `aria-label` or `aria-labelledby` for a custom name. Otherwise its dialog uses the search label.
+- A native form reset restores uncontrolled defaults and clears temporary edits. Controlled fields keep the current React value. Cancel the reset with `preventDefault()` to keep edits. Reset does not invoke selection callbacks. Read the restored FormData after the browser and React have processed the reset.
 
 ## Installation
 
@@ -51,11 +66,14 @@ import 'frey-ui/theme.css';
 
 ## Public Subpath Imports
 
-Frey UI supports component-level JavaScript subpath imports only.
+Component imports support TypeScript NodeNext and bundler resolution. Use a CSS-aware build for both ESM and CommonJS consumers. FileUpload, Toast and Icons provide named exports.
 
 ```tsx
 import Button from 'frey-ui/Button';
 import Tooltip from 'frey-ui/Tooltip';
+import { FileUpload } from 'frey-ui/FileUpload';
+import { ToastProvider } from 'frey-ui/Toast';
+import { CalendarIcon } from 'frey-ui/Icons';
 ```
 
 Non-component subpaths such as `frey-ui/hooks/*` and `frey-ui/utils/*` are internal and not part of the public API contract.
@@ -134,9 +152,9 @@ rendered background in every supported theme.
 
 ## Development Priorities
 
-- Current component, quality, packaging, accessibility, documentation, and release priorities are tracked in [`docs/development-priorities.md`](../../docs/development-priorities.md).
+- See [development priorities](https://github.com/BlizzardBlast/frey-ui/blob/main/docs/development-priorities.md) for component, accessibility, packaging and release plans.
 - Accordion content animation: height changes remain animated. The transition wrapper clips content only while opening or closing; once expanded, nested focus rings and non-portaled overlays may extend beyond the panel.
 
 ## License
 
-[MIT](./LICENSE)
+[MIT](https://github.com/BlizzardBlast/frey-ui/blob/main/LICENSE)

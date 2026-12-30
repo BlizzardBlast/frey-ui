@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import Alert from './index';
 
@@ -7,6 +8,20 @@ describe('Alert', () => {
   it('renders children as message text', () => {
     render(<Alert>Something happened</Alert>);
     expect(screen.getByText('Something happened')).toBeInTheDocument();
+  });
+
+  it('keeps a list of validation errors intact when server HTML is parsed', () => {
+    const html = renderToString(
+      <Alert variant='error' title='Please correct'>
+        <ul>
+          <li>Missing name</li>
+        </ul>
+      </Alert>
+    );
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    const message = parsed.querySelector('[role=alert] ul')?.parentElement;
+    expect(message?.children).toHaveLength(1);
+    expect(message?.textContent).toBe('Missing name');
   });
 
   it('renders with title', () => {

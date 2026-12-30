@@ -19,7 +19,7 @@
     "lib": ["dom", "dom.iterable", "esnext"],
     "isolatedModules": true,
     "isolatedDeclarations": true,
-    "declarationMap": true,
+    "inlineSources": true,
     "verbatimModuleSyntax": true
   },
   "include": ["src"],
@@ -28,6 +28,7 @@
     "config",
     "dist",
     "node_modules/**",
+    "src/utils/testUtils.ts",
     "**/*.test.ts",
     "**/*.test.tsx",
     "vitest.config.mts",
