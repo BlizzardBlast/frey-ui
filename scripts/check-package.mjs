@@ -28,8 +28,8 @@ const pnpm = process.env.npm_execpath;
 assert(pnpm, 'Run pnpm test:package');
 const work = mkdtempSync(join(tmpdir(), 'frey-ui-consumer-'));
 const read = (path) => readFileSync(path, 'utf8');
-function run(cwd, ...args) {
-  execFileSync(process.execPath, args, { cwd, stdio: 'inherit' });
+function run(cwd, executable, ...args) {
+  execFileSync(executable, args, { cwd, stdio: 'inherit' });
 }
 
 function checkMaps(dist) {
@@ -180,7 +180,7 @@ async function checkConsumer(archive, react, types, domTypes) {
     assert.deepEqual(checkTypes(cwd, entries, mode), expected);
   writeFileSync(join(cwd, 'expected.json'), JSON.stringify(expected));
   copyFileSync('scripts/verify-package-runtime.mjs', join(cwd, 'runtime.mjs'));
-  run(cwd, 'runtime.mjs', fromLibrary.resolve('jsdom'));
+  run(cwd, process.execPath, 'runtime.mjs', fromLibrary.resolve('jsdom'));
   const entry = join(cwd, 'example.js');
   writeFileSync(
     entry,
